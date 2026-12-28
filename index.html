@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>POKÉ DASH — 10 Worlds · 7 Modes</title>
+<title>POKÉ DASH — 15 Worlds · Ball &amp; Gravity</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='29' fill='%23fff' stroke='%230f172a' stroke-width='6'/%3E%3Cpath d='M3 32a29 29 0 0 1 58 0z' fill='%23ef4444' stroke='%230f172a' stroke-width='6'/%3E%3Crect x='3' y='29' width='58' height='6' fill='%230f172a'/%3E%3Ccircle cx='32' cy='32' r='10' fill='%23fff' stroke='%230f172a' stroke-width='5'/%3E%3C/svg%3E">
 <style>
   *, *::before, *::after {
@@ -575,7 +575,7 @@
           </svg>
           <div class="logo-text">
             <h1>POKÉ DASH</h1>
-            <p>10 Unique Worlds · 7 Modes</p>
+            <p>15 Unique Worlds · Ball &amp; Gravity</p>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:7px;">
@@ -588,9 +588,10 @@
 
       <div class="stage-section">
         <div class="section-head">
-          <span class="section-label">10 Worlds</span>
+          <span class="section-label">15 Worlds</span>
           <div id="theme-filters" class="filter-pills">
-            <button class="filter-pill active" data-filter="all">All (10)</button>
+            <button class="filter-pill active" data-filter="all">All (15)</button>
+            <button class="filter-pill" data-filter="gravity">Ball &amp; Gravity</button>
             <button class="filter-pill" data-filter="pokemon">Pokémon</button>
             <button class="filter-pill" data-filter="hamster">Hamster</button>
             <button class="filter-pill" data-filter="axolotl">Axolotl</button>
@@ -601,8 +602,8 @@
 
       <div class="skin-section">
         <div class="section-head" style="margin-bottom:5px;">
-          <span class="section-label">Partner Cube (10 Skins)</span>
-          <span id="total-badges-label" class="section-label" style="color:#fde047;">★ 0 / 30</span>
+          <span class="section-label">Partner Cube (12 Skins)</span>
+          <span id="total-badges-label" class="section-label" style="color:#fde047;">★ 0 / 45</span>
         </div>
         <div id="skin-row" class="skin-row"></div>
       </div>
@@ -665,7 +666,7 @@
   'use strict';
 
   // =========================================================================
-  // CONSTANTS & 7-MODE PHYSICS
+  // CONSTANTS & 7-MODE + CUSTOM GRAVITY PHYSICS
   // =========================================================================
   const TILES_PER_BEAT = 4.0;
   const GRAVITY = 55.5;
@@ -695,13 +696,22 @@
     fly:    { label: 'WING',   color: '#ec4899', light: '#f9a8d4', hint: 'Hold to Fly Up · Release to Glide' },
     ufo:    { label: 'UFO',    color: '#f97316', light: '#fed7aa', hint: 'Tap Repeatedly to Hop in Mid-Air!' },
     wave:   { label: 'WAVE',   color: '#06b6d4', light: '#a5f3fc', hint: 'Hold for Up-Diagonal · Release for Down!' },
-    ball:   { label: 'BALL',   color: '#a855f7', light: '#e9d5ff', hint: 'Tap on Floor or Ceiling to Flip Gravity!' },
+    ball:   { label: 'BALL',   color: '#a855f7', light: '#e9d5ff', hint: 'Tap Floor, Ceiling, or Cyan Orbs to Flip Gravity!' },
     robot:  { label: 'ROBOT',  color: '#eab308', light: '#fef08a', hint: 'Short Tap = Mini Hop · Hold = Mega Jump!' },
     spider: { label: 'SPIDER', color: '#ef4444', light: '#fecaca', hint: 'Tap to Instant-Teleport Floor ⇄ Ceiling!' }
   };
 
+  const PORTAL_META = {
+    ...MODE_META,
+    grav_up:    { label: 'UP GRAV ↑',  color: '#facc15', light: '#fef08a', kind: 'grav',  gravDir: -1 },
+    grav_down:  { label: 'NORM GRAV ↓',color: '#38bdf8', light: '#bae6fd', kind: 'grav',  gravDir: 1 },
+    speed_slow: { label: '0.8× CHILL', color: '#34d399', light: '#a7f3d0', kind: 'speed', speedScale: 0.80 },
+    speed_norm: { label: '1.0× SYNC',  color: '#60a5fa', light: '#bfdbfe', kind: 'speed', speedScale: 1.00 },
+    speed_fast: { label: '1.25× HYPER',color: '#fb7185', light: '#fecdd3', kind: 'speed', speedScale: 1.25 }
+  };
+
   // =========================================================================
-  // 10 PARTNER CUBE SKINS
+  // 12 PARTNER CUBE SKINS
   // =========================================================================
   const SKINS = [
     { id: 'pikachu',    name: 'Pikachu',    particleColors: ['#fef08a','#facc15','#fff','#38bdf8'], trailColor: 'rgba(250,204,21,0.58)' },
@@ -709,6 +719,8 @@
     { id: 'patrick',    name: 'Patrick',    particleColors: ['#fb7185','#fda4af','#a3e635','#a855f7'], trailColor: 'rgba(251,113,133,0.58)' },
     { id: 'hamster',    name: 'Hamster',    particleColors: ['#fcd34d','#fb923c','#fff7ed','#f9a8d4'], trailColor: 'rgba(251,191,36,0.58)' },
     { id: 'axolotl',    name: 'Axolotl',    particleColors: ['#fbcfe8','#f472b6','#67e8f9','#fff'],    trailColor: 'rgba(244,114,182,0.58)' },
+    { id: 'magnemite',  name: 'Magnemite',  particleColors: ['#cbd5e1','#ef4444','#38bdf8','#fef08a'], trailColor: 'rgba(56,189,248,0.58)' },
+    { id: 'capybara',   name: 'Capybara',   particleColors: ['#d97706','#fb923c','#fef3c7','#4ade80'], trailColor: 'rgba(217,119,6,0.58)' },
     { id: 'pokeball',   name: 'Pokéball',   particleColors: ['#ef4444','#fff','#facc15','#94a3b8'],    trailColor: 'rgba(248,250,252,0.55)' },
     { id: 'squirtle',   name: 'Squirtle',   particleColors: ['#7dd3fc','#bae6fd','#fff','#0ea5e9'],    trailColor: 'rgba(56,189,248,0.55)' },
     { id: 'charmander', name: 'Charmander', particleColors: ['#fb923c','#facc15','#ef4444','#fff7ed'], trailColor: 'rgba(251,146,60,0.60)' },
@@ -717,7 +729,7 @@
   ];
 
   // =========================================================================
-  // LEVEL BUILDER & 10 COMPLETELY UNIQUE STAGES (Each with Custom Art + Modes)
+  // LEVEL BUILDER & 15 COMPLETELY UNIQUE STAGES (Each with Custom Art + Modes)
   // =========================================================================
   function buildStageObjects(spec) {
     const spikes = [], blocks = [], pads = [], orbs = [], coins = [], portals = [];
@@ -728,8 +740,12 @@
     const addBlock = (b, y, w = 1, h = 1, style = 'normal') => {
       blocks.push({ x: b * TILES_PER_BEAT, y, w, h, style });
     };
-    const addPad = (b, y = 0) => pads.push({ x: b * TILES_PER_BEAT, y, w: 1, h: 0.35, used: false });
-    const addOrb = (b, y) => orbs.push({ x: b * TILES_PER_BEAT + 0.5, y, r: 0.52, used: false });
+    const addPad = (b, y = 0, flip = false, kind = 'bounce') => {
+      pads.push({ x: b * TILES_PER_BEAT, y, flip, kind, w: 1, h: 0.35, used: false });
+    };
+    const addOrb = (b, y, kind = 'jump') => {
+      orbs.push({ x: b * TILES_PER_BEAT + 0.5, y, kind, r: 0.52, used: false });
+    };
     const addCoin = (b, y) => coins.push({ x: b * TILES_PER_BEAT + 0.5, y, idx: coinIdx++, collected: false });
     const addPortal = (b, mode) => portals.push({ x: b * TILES_PER_BEAT, mode, used: false });
     spec({ addSpike, addBlock, addPad, addOrb, addCoin, addPortal });
@@ -1172,6 +1188,276 @@
         addSpike(127, 0, 5); addOrb(127.35, 2.1);
         addSpike(132, 0, 3); addSpike(135.5, 0, 2);
       })
+    },
+
+    // ---- STAGE 11: ZERO-G MOON HAMSTER (0.62G Moon Ball · Flip Orbs · Low-G UFO!) ----
+    {
+      id: 'moon_hamster', num: 11,
+      name: 'Zero-G Moon Hamster', shortName: 'Moon Hamster',
+      theme: 'hamster', themeLabel: 'Hamster', gravityTag: true,
+      modesTag: 'Moon Ball · Flip Orbs · UFO',
+      diff: 'Normal', diffClass: 'diff-normal',
+      bpm: 124, beats: 112, biome: 'moon_space',
+      gravScale: 0.62, startMode: 'ball',
+      palette: {
+        skyTop: '#090d24', skyBot: '#312e81', sun: '#fef08a',
+        hillFar: '#3730a3', hillNear: '#1e1b4b',
+        groundTop: '#e2e8f0', groundMain: '#64748b', groundAlt: '#475569', groundLine: '#0f172a',
+        blockFill: '#fde047', blockTop: '#fef9c3', blockBorder: '#713f12',
+        spikeFill: '#c084fc', spikeShade: '#7e22ce', spikeStroke: '#1e1b4b',
+        accent: '#38bdf8', pulse: '#a5f3fc'
+      },
+      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addCoin, addPortal }) => {
+        // Floaty 0.62G Moon Ball opening!
+        addSpike(9, 0, 2);
+        addSpike(13.5, CEIL_Y, 2, true);
+        addSpike(18, 0, 3);
+        addBlock(22.5, 3.0, 10, 1.0);
+        addSpike(24.5, 4.0, 1); addCoin(24.5, 1.5);
+        addSpike(28.5, CEIL_Y, 3, true);
+
+        // Mid-Air Flip Orb & Gravity-Flip Pad Space Showcase!
+        addSpike(34, 0, 4); addOrb(34.2, 3.3, 'flip');
+        addPad(39.5, 0, false, 'flip'); addSpike(40.2, 0, 4);
+        addSpike(45, CEIL_Y, 4, true); addOrb(45.2, 4.0, 'flip');
+        addBlock(50, 3.2, 10, 1.0); addPad(51.2, 4.2, false, 'flip'); addCoin(52.8, 5.8);
+        addSpike(56, 0, 3);
+
+        // Low-G 0.62G Lunar UFO Flight!
+        addPortal(60, 'ufo');
+        addBlock(65, 0, 3, 2.2, 'pillar'); addSpike(65.2, 2.2, 2, false);
+        addBlock(70, 5.0, 3, 2.7, 'pillar'); addSpike(70.2, 5.0, 2, true);
+        addBlock(75, 0, 3, 2.4, 'pillar'); addCoin(75.5, 5.2);
+        addBlock(80, 4.8, 3, 2.9, 'pillar'); addSpike(80.2, 4.8, 2, true);
+
+        // Moon Ball Flip Finale!
+        addPortal(86, 'ball');
+        addSpike(90.5, 0, 3);
+        addPad(94.5, CEIL_Y, true, 'flip'); addSpike(95.5, CEIL_Y, 3, true);
+        addOrb(99.5, 3.6, 'flip'); addSpike(100.5, 0, 4);
+        addSpike(106.5, CEIL_Y, 3, true);
+        addSpike(109.5, 0, 2);
+      })
+    },
+
+    // ---- STAGE 12: POKÉ-PINBALL ARCADE (100% Pure Ball · Bumpers · Ceiling Pads!) ----
+    {
+      id: 'poke_pinball', num: 12,
+      name: 'Poké-Pinball Arcade', shortName: 'Poké-Pinball',
+      theme: 'pokemon', themeLabel: 'Pokémon', gravityTag: true,
+      modesTag: 'Pure Ball · Bumpers · Pads',
+      diff: 'Normal', diffClass: 'diff-normal',
+      bpm: 136, beats: 116, biome: 'pinball',
+      gravScale: 1.12, startMode: 'ball',
+      palette: {
+        skyTop: '#450a0a', skyBot: '#1d4ed8', sun: '#facc15',
+        hillFar: '#7f1d1d', hillNear: '#1e3a8a',
+        groundTop: '#facc15', groundMain: '#1e293b', groundAlt: '#0f172a', groundLine: '#020617',
+        blockFill: '#e2e8f0', blockTop: '#facc15', blockBorder: '#0f172a',
+        spikeFill: '#ef4444', spikeShade: '#991b1b', spikeStroke: '#0f172a',
+        accent: '#facc15', pulse: '#f472b6'
+      },
+      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addCoin, addPortal }) => {
+        // Pinball Bumper Launchers!
+        addBlock(9, 0, 4, 1.0, 'bumper'); addSpike(10.5, 0, 3);
+        addSpike(15, 0, 2);
+        addSpike(19, CEIL_Y, 3, true);
+        addBlock(23, 6.6, 4, 1.0, 'bumper'); addSpike(24.5, CEIL_Y, 3, true); addCoin(25.2, 3.4);
+        addSpike(29, 0, 3);
+
+        // Ceiling Bounce Pads & Automatic Flip Ramps!
+        addPad(33.5, 0, false, 'flip'); addSpike(34.2, 0, 4);
+        addPad(38.5, CEIL_Y, true, 'bounce'); addSpike(39.2, CEIL_Y, 4, true);
+        addBlock(44, 3.0, 16, 1.0);
+        addSpike(45.2, 4.0, 2); addSpike(47.0, 3.0, 2, true);
+        addPad(52.5, 0, false, 'flip'); addSpike(53.2, 0, 4); addCoin(54.5, 5.8);
+        addSpike(58, CEIL_Y, 3, true);
+
+        // Mid-Air Flip-Orb Pinball Combos!
+        addSpike(64, 0, 4); addOrb(64.2, 3.5, 'flip');
+        addBlock(69, 0, 4, 1.1, 'bumper'); addSpike(70.5, 0, 3);
+        addSpike(74.5, CEIL_Y, 4, true); addOrb(74.8, 4.1, 'flip');
+        addBlock(79.5, 2.8, 10, 1.0); addBlock(80.5, 6.6, 4, 1.0, 'bumper'); addCoin(82, 5.0);
+        addSpike(86.5, 0, 3);
+
+        // Multiball Bonus Finale!
+        addPad(91.5, 0, false, 'flip'); addSpike(92.2, 0, 4);
+        addPad(96.5, CEIL_Y, true, 'flip'); addSpike(97.2, CEIL_Y, 4, true);
+        addBlock(102, 0, 4, 1.0, 'bumper'); addSpike(103.5, 0, 3);
+        addSpike(108, CEIL_Y, 3, true);
+        addSpike(112, 0, 2);
+      })
+    },
+
+    // ---- STAGE 13: AXOLOTL GRAVITY REEF (Upside-Down Cube · 0.80G Ball · Wave!) ----
+    {
+      id: 'gravity_reef', num: 13,
+      name: 'Axolotl Gravity Reef', shortName: 'Gravity Reef',
+      theme: 'axolotl', themeLabel: 'Axolotl', gravityTag: true,
+      modesTag: 'Flip Cube · Ball · Wave',
+      diff: 'Hard', diffClass: 'diff-hard',
+      bpm: 132, beats: 122, biome: 'gravity_reef',
+      gravScale: 0.80, startMode: 'cube',
+      palette: {
+        skyTop: '#042f2e', skyBot: '#4c1d95', sun: '#5eead4',
+        hillFar: '#115e59', hillNear: '#3b0764',
+        groundTop: '#2dd4bf', groundMain: '#134e4a', groundAlt: '#0f172a', groundLine: '#022c22',
+        blockFill: '#a78bfa', blockTop: '#5eead4', blockBorder: '#2e1065',
+        spikeFill: '#f472b6', spikeShade: '#9d174d', spikeStroke: '#2e1065',
+        accent: '#2dd4bf', pulse: '#c4b5fd'
+      },
+      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addCoin, addPortal }) => {
+        // 0.80G Smooth Reef Cube Intro
+        addSpike(9, 0, 2);
+        addBlock(13, 0, 6, 1.3);
+        addSpike(17, 0, 2);
+        addPad(20.5, 0); addSpike(21.1, 0, 4); addCoin(22.5, 4.7);
+
+        // UPSIDE-DOWN CEILING CUBE!
+        addPortal(27, 'grav_up');
+        addSpike(32.5, CEIL_Y, 2, true);
+        addSpike(37, CEIL_Y, 2, true);
+        addBlock(41, 6.3, 6, 1.3);
+        addSpike(45.5, CEIL_Y, 2, true);
+        addPortal(49.5, 'grav_down');
+
+        // 0.80G Whirlpool Ball + Mid-Air Flip Orbs!
+        addPortal(53.5, 'ball');
+        addSpike(58, 0, 3);
+        addSpike(62.5, CEIL_Y, 3, true);
+        addBlock(67, 3.0, 12, 1.0); addCoin(69, 5.4); addSpike(69.5, 4.0, 2);
+        addSpike(74, 0, 4); addOrb(74.3, 3.4, 'flip');
+        addSpike(78.5, CEIL_Y, 3, true);
+
+        // Bioluminescent Wave Trench
+        addPortal(82.5, 'wave');
+        addBlock(87, 0, 3, 2.3, 'pillar');
+        addBlock(91.5, 4.8, 3, 2.9, 'pillar');
+        addBlock(96, 0, 3, 2.4, 'pillar'); addCoin(96.5, 5.2);
+
+        // Dual-Gravity Cube Finale!
+        addPortal(100.5, 'cube');
+        addSpike(105, 0, 2);
+        addPortal(108.5, 'grav_up');
+        addSpike(113.5, CEIL_Y, 2, true);
+        addPortal(117, 'grav_down');
+        addSpike(120, 0, 2);
+      })
+    },
+
+    // ---- STAGE 14: BIKINI BOTTOM JELLYFISH JAM (Speed Portals · Jelly Ball · Flip Robot!) ----
+    {
+      id: 'jellyfish_jam', num: 14,
+      name: 'Bikini Bottom Jellyfish Jam', shortName: 'Jellyfish Jam',
+      theme: 'pokemon', themeLabel: 'Bikini', gravityTag: true,
+      modesTag: 'Speed · Ball · Flip Robot',
+      diff: 'Hard', diffClass: 'diff-hard',
+      bpm: 140, beats: 126, biome: 'jellyfish_jam',
+      gravScale: 0.90, hasSpeedPortals: true, startMode: 'cube',
+      palette: {
+        skyTop: '#701a75', skyBot: '#0284c7', sun: '#f472b6',
+        hillFar: '#86198f', hillNear: '#0369a1',
+        groundTop: '#f472b6', groundMain: '#eab308', groundAlt: '#ca8a04', groundLine: '#4a044e',
+        blockFill: '#f472b6', blockTop: '#fbcfe8', blockBorder: '#701a75',
+        spikeFill: '#c084fc', spikeShade: '#7e22ce', spikeStroke: '#3b0764',
+        accent: '#f472b6', pulse: '#fde047'
+      },
+      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addCoin, addPortal }) => {
+        // Disco Jelly Bumper Cube Intro
+        addSpike(9, 0, 2);
+        addBlock(13, 0, 4, 1.1, 'bumper'); addSpike(14.5, 0, 3);
+        addSpike(19, 0, 2);
+        addBlock(22.5, 0, 6, 1.3); addCoin(23.5, 3.2);
+
+        // 0.8× CHILL Jelly Ball -> 1.25× HYPER Drop!
+        addPortal(28.5, 'ball');
+        addPortal(30.5, 'speed_slow');
+        addSpike(35, 0, 3);
+        addSpike(39.5, CEIL_Y, 3, true);
+        addOrb(43.5, 3.5, 'flip'); addSpike(44.5, 0, 4);
+
+        addPortal(48.5, 'speed_fast');
+        addPad(53, 0, false, 'flip'); addSpike(53.7, 0, 4);
+        addSpike(59, CEIL_Y, 3, true); addCoin(60, 2.0);
+
+        // 1.0× SYNC Upside-Down Jet-Boot Robot!
+        addPortal(64, 'speed_norm');
+        addPortal(66, 'robot');
+        addPortal(68, 'grav_up');
+        addSpike(73.5, CEIL_Y, 2, true);
+        addSpike(78.5, CEIL_Y, 3, true);
+        addBlock(83, 6.2, 5, 1.4);
+        addPortal(88, 'grav_down');
+
+        // Disco Spider Rave!
+        addPortal(91.5, 'spider');
+        addSpike(96, 0, 3);
+        addSpike(100.5, CEIL_Y, 3, true); addCoin(101.5, 2.2);
+        addSpike(105, 0, 3);
+
+        // Hyper Cube Encore!
+        addPortal(110.5, 'cube');
+        addPortal(112.5, 'speed_fast');
+        addPad(116.5, 0); addSpike(117.1, 0, 4);
+        addSpike(122.5, 0, 2);
+      })
+    },
+
+    // ---- STAGE 15: MAGNET LAB OVERDRIVE (1.25G High-Snap Magnet Ball · Flip Orbs · Spider!) ----
+    {
+      id: 'magnet_lab', num: 15,
+      name: 'Magnet Lab Overdrive', shortName: 'Magnet Lab',
+      theme: 'pokemon', themeLabel: 'Pokémon', gravityTag: true,
+      modesTag: 'Magnet Ball · Flip · Spider',
+      diff: 'Insane', diffClass: 'diff-insane',
+      bpm: 148, beats: 134, biome: 'magnet_lab',
+      gravScale: 1.25, hasSpeedPortals: true, startMode: 'ball',
+      palette: {
+        skyTop: '#020617', skyBot: '#1e293b', sun: '#38bdf8',
+        hillFar: '#1e1b4b', hillNear: '#0f172a',
+        groundTop: '#ef4444', groundMain: '#1e293b', groundAlt: '#334155', groundLine: '#020617',
+        blockFill: '#334155', blockTop: '#38bdf8', blockBorder: '#020617',
+        spikeFill: '#ef4444', spikeShade: '#38bdf8', spikeStroke: '#020617',
+        accent: '#38bdf8', pulse: '#ef4444'
+      },
+      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addCoin, addPortal }) => {
+        // High-Snap 1.25G Magnet Ball Gauntlet!
+        addSpike(9, 0, 3);
+        addSpike(13, CEIL_Y, 3, true);
+        addSpike(17, 0, 3);
+        addBlock(21, 3.1, 10, 1.0); addSpike(23, 4.1, 2); addCoin(23.5, 1.6);
+        addSpike(27.5, CEIL_Y, 4, true); addOrb(27.8, 4.0, 'flip');
+        addPad(32.5, 0, false, 'flip'); addSpike(33.2, 0, 4);
+        addPad(37, CEIL_Y, true, 'bounce'); addSpike(37.7, CEIL_Y, 4, true);
+
+        // Upside-Down High-G Cube + Ceiling Bumper!
+        addPortal(42, 'cube');
+        addPortal(44, 'grav_up');
+        addSpike(49, CEIL_Y, 2, true);
+        addSpike(53.5, CEIL_Y, 3, true);
+        addBlock(58, 6.6, 4, 1.0, 'bumper'); addSpike(59.5, CEIL_Y, 3, true); addCoin(60.5, 3.4);
+        addPortal(64.5, 'grav_down');
+
+        // 1.25× HYPER Magnet Spider -> Wave Overdrive!
+        addPortal(68.5, 'spider');
+        addPortal(70.5, 'speed_fast');
+        addSpike(75.5, 0, 3);
+        addSpike(80, CEIL_Y, 3, true);
+        addSpike(84.5, 0, 3);
+        addPortal(88.5, 'speed_norm');
+        addPortal(90, 'wave');
+        addBlock(94.5, 0, 3, 2.3, 'pillar');
+        addBlock(99, 4.8, 3, 2.9, 'pillar'); addCoin(99.5, 2.4);
+
+        // Final 1.25G Magnet Ball Victory Sprint!
+        addPortal(103.5, 'ball');
+        addSpike(108, 0, 3);
+        addSpike(112, CEIL_Y, 3, true);
+        addBlock(116, 0, 4, 1.0, 'bumper'); addSpike(117.5, 0, 3);
+        addOrb(122, 3.6, 'flip'); addSpike(122.8, 0, 4);
+        addSpike(127.5, CEIL_Y, 3, true);
+        addSpike(131, 0, 2);
+      })
     }
   ];
 
@@ -1202,70 +1488,130 @@
   }
 
   // =========================================================================
-  // 10 ORIGINAL SOUNDTRACKS + ROBUST HYBRID AUDIO ENGINE
+  // 15 ORIGINAL SOUNDTRACKS + ROBUST HYBRID AUDIO ENGINE
   // =========================================================================
   const midiToFreq = (m) => 440 * Math.pow(2, (m - 69) / 12);
 
   const TRACKS = {
+    // 1. Sunny Bikini Bottom Ukulele & Steel-Drum Sea Shanty (C Major, bouncy island shuffle)
     route1: {
-      len: 64, leadType: 'square', leadGain: 0.24, hatMode: '8th', dropStartBeat: 56.5, dropEndBeat: 82,
-      lead: [72,null,76,79,84,null,79,76,74,null,77,81,79,null,74,null,76,null,79,84,86,null,84,81,79,null,76,74,72,null,null,null,79,null,81,84,86,null,84,79,81,null,84,88,86,null,83,null,84,null,81,79,76,null,79,81,79,null,74,76,72,null,null,null],
-      bass: [48,null,48,null,55,null,48,null,53,null,53,null,55,null,43,null,45,null,45,null,52,null,45,null,53,null,55,null,48,null,55,null,48,null,48,null,55,null,48,null,53,null,53,null,50,null,55,null,45,null,45,null,53,null,53,null,55,null,55,null,48,null,48,55],
-      arp:  [60,64,67,72,60,64,67,72,53,57,60,65,55,59,62,67,57,60,64,69,57,60,64,69,53,57,60,65,48,55,60,64,60,64,67,72,55,59,62,67,53,57,60,65,50,55,59,62,57,60,64,69,53,57,60,65,55,59,62,67,60,64,67,72]
+      len: 64, voice: 'steel_drum', drumStyle: 'island', echoAmt: 0.14, leadGain: 0.27, dropStartBeat: 56.5, dropEndBeat: 82,
+      chords: [[60,64,67],[65,69,72],[67,71,74],[60,64,67],[57,60,64],[65,69,72],[67,71,74],[60,64,67]],
+      lead: [72,null,76,79,84,null,79,76,74,null,77,81,79,null,74,null,76,null,79,84,86,null,84,81,79,null,76,74,72,null,76,null,79,null,81,84,86,null,84,79,81,null,84,88,86,null,83,null,84,null,81,79,76,null,79,81,79,null,74,76,72,null,null,null],
+      bass: [48,null,null,55,48,null,55,null,53,null,null,60,55,null,43,null,45,null,null,52,53,null,60,null,55,null,null,43,48,null,55,null,48,null,null,55,50,null,55,null,53,null,null,60,55,null,43,null,45,null,null,52,53,null,60,null,55,null,null,43,48,null,55,null],
+      arp:  [60,64,67,72,60,64,67,72,53,57,60,65,55,59,62,67,57,60,64,69,53,57,60,65,55,59,62,67,48,55,60,64,60,64,67,72,55,59,62,67,53,57,60,65,55,59,62,67,57,60,64,69,53,57,60,65,55,59,62,67,60,64,67,72]
     },
+    // 2. Cozy Hamster Music-Box & Bouncy Polka Marimba (F Major, woody oom-pah bounce)
     hamster_wheel: {
-      len: 64, leadType: 'square', leadGain: 0.23, hatMode: '8th', dropStartBeat: 55.5, dropEndBeat: 82.5,
-      lead: [77,null,81,84,86,null,84,81,79,null,82,84,81,null,77,null,74,null,77,81,82,null,81,79,77,null,79,81,79,null,null,null,84,null,86,89,86,null,84,81,82,null,84,86,84,null,81,null,79,null,81,82,84,null,81,77,79,null,76,79,77,null,null,null],
-      bass: [53,null,57,null,60,null,53,null,46,null,50,null,53,null,48,null,50,null,53,null,46,null,50,null,48,null,52,null,48,null,55,null,53,null,57,null,50,null,53,null,46,null,50,null,53,null,48,null,46,null,50,null,53,null,57,null,48,null,55,null,53,null,48,53],
-      arp:  [65,69,72,77,65,69,72,77,58,62,65,70,65,69,72,77,62,65,69,74,58,62,65,70,60,64,67,72,60,64,67,72,65,69,72,77,62,65,69,74,58,62,65,70,65,69,72,77,58,62,65,70,65,69,72,77,60,64,67,72,65,69,72,77]
+      len: 64, voice: 'marimba', drumStyle: 'polka', echoAmt: 0.12, leadGain: 0.30, dropStartBeat: 55.5, dropEndBeat: 82.5,
+      chords: [[65,69,72],[58,62,65],[60,64,67],[65,69,72],[62,65,69],[58,62,65],[60,64,67],[65,69,72]],
+      lead: [77,null,81,84,86,null,84,81,79,null,82,84,81,null,77,null,74,null,77,81,82,null,81,79,77,null,79,81,79,null,76,null,84,null,86,89,86,null,84,81,82,null,84,86,84,null,81,null,79,null,81,82,84,null,81,77,79,null,76,79,77,null,null,null],
+      bass: [53,null,60,null,53,null,60,null,46,null,53,null,48,null,55,null,50,null,57,null,46,null,53,null,48,null,55,null,53,null,48,null,53,null,60,null,50,null,57,null,46,null,53,null,48,null,55,null,46,null,53,null,53,null,60,null,48,null,55,null,53,null,48,53],
+      arp:  [65,69,72,77,65,69,72,77,58,62,65,70,60,64,67,72,62,65,69,74,58,62,65,70,60,64,67,72,65,69,72,77,65,69,72,77,62,65,69,74,58,62,65,70,60,64,67,72,58,62,65,70,65,69,72,77,60,64,67,72,65,69,72,77]
     },
+    // 3. Shimmering Underwater Glass-Harp & Dreamy Crystal Bells (G Major, lush echo)
     axolotl_lagoon: {
-      len: 64, leadType: 'triangle', leadGain: 0.28, hatMode: '8th', dropStartBeat: 43, dropEndBeat: 71.5,
+      len: 64, voice: 'crystal', drumStyle: 'chill', echoAmt: 0.36, leadGain: 0.25, dropStartBeat: 43, dropEndBeat: 71.5,
+      chords: [[67,71,74],[60,64,67],[62,66,69],[64,67,71],[60,64,67],[67,71,74],[62,66,69],[67,71,74]],
       lead: [79,null,83,86,91,null,86,83,81,null,84,88,86,null,83,null,76,null,79,83,84,null,83,81,79,null,78,79,81,null,null,null,86,null,88,91,90,null,86,83,84,null,86,88,86,null,83,null,81,null,83,84,83,null,79,76,78,null,81,78,79,null,null,null],
       bass: [43,null,50,null,43,null,47,null,48,null,52,null,50,null,43,null,40,null,47,null,48,null,52,null,43,null,47,null,50,null,54,null,43,null,50,null,47,null,50,null,48,null,52,null,43,null,50,null,45,null,48,null,40,null,47,null,50,null,54,null,43,null,50,null],
-      arp:  [67,71,74,79,67,71,74,79,60,64,67,72,62,66,69,74,64,67,71,76,60,64,67,72,67,71,74,79,62,66,69,74,67,71,74,79,71,74,79,83,60,64,67,72,67,71,74,79,69,72,76,81,64,67,71,76,62,66,69,74,67,71,74,79]
+      arp:  [67,71,74,79,74,71,67,74,60,64,67,72,62,66,69,74,64,67,71,76,60,64,67,72,67,71,74,79,62,66,69,74,67,71,74,79,71,74,79,83,60,64,67,72,67,71,74,79,69,72,76,81,64,67,71,76,62,66,69,74,67,71,74,79]
     },
+    // 4. Heroic Pokémon Gym-Battle Synth-Rock (A Minor, stadium brass & driving rock bass)
     cerulean: {
-      len: 64, leadType: 'sawtooth', leadGain: 0.21, hatMode: '16th', dropStartBeat: 58, dropEndBeat: 90.5,
-      lead: [69,null,72,76,79,null,76,72,77,null,76,72,74,null,71,null,72,null,76,81,84,null,81,79,76,null,74,72,71,null,null,null,81,null,81,79,76,null,79,81,84,null,81,76,79,null,74,null,77,null,76,74,72,null,76,79,81,null,79,76,76,null,null,null],
+      len: 64, voice: 'gym_rock', drumStyle: 'rock', echoAmt: 0.16, leadGain: 0.23, dropStartBeat: 58, dropEndBeat: 90.5,
+      chords: [[57,60,64],[53,57,60],[55,59,62],[60,64,67],[57,60,64],[53,57,60],[55,59,62],[52,56,59]],
+      lead: [69,null,72,76,79,null,76,72,77,null,76,72,74,null,71,null,72,null,76,81,84,null,81,79,76,null,74,72,71,null,76,null,81,null,81,79,76,null,79,81,84,null,81,76,79,null,74,null,77,null,76,74,72,null,76,79,81,null,79,76,76,null,null,null],
       bass: [45,45,null,45,45,null,52,45,41,41,null,41,43,null,43,47,48,48,null,48,48,null,55,48,40,40,null,40,43,null,47,50,45,45,null,45,52,null,45,48,41,41,null,41,43,null,50,43,45,45,48,45,41,41,48,41,43,43,50,43,40,null,47,52],
       arp:  [57,60,64,69,57,60,64,69,53,57,60,65,55,59,62,67,60,64,67,72,60,64,67,72,52,55,59,64,55,59,62,67,57,60,64,69,64,69,72,76,53,57,60,65,55,59,62,67,57,60,64,69,53,57,60,65,55,59,62,67,52,56,59,64]
     },
+    // 5. Breezy Country-Pop Whistle & Acoustic Guitar Bounce (D Major, sunny garden vibe)
     sunflower_run: {
-      len: 64, leadType: 'square', leadGain: 0.23, hatMode: '16th', dropStartBeat: 55.5, dropEndBeat: 89,
-      lead: [74,null,78,81,86,null,81,78,79,null,83,86,81,null,78,null,76,null,79,81,83,null,81,79,78,null,76,74,76,null,null,null,86,null,86,85,81,null,83,86,88,null,86,83,81,null,78,null,79,null,81,83,86,null,81,78,76,null,79,76,74,null,null,null],
+      len: 64, voice: 'whistle', drumStyle: 'bounce', echoAmt: 0.14, leadGain: 0.26, dropStartBeat: 55.5, dropEndBeat: 89,
+      chords: [[62,66,69],[55,59,62],[57,61,64],[62,66,69],[59,62,66],[55,59,62],[57,61,64],[62,66,69]],
+      lead: [74,null,78,81,86,null,81,78,79,null,83,86,81,null,78,null,76,null,79,81,83,null,81,79,78,null,76,74,76,null,78,null,86,null,86,85,81,null,83,86,88,null,86,83,81,null,78,null,79,null,81,83,86,null,81,78,76,null,79,76,74,null,null,null],
       bass: [50,null,50,57,50,null,57,50,43,null,43,50,50,null,54,50,45,null,45,52,43,null,47,50,50,null,54,57,45,null,52,57,50,null,50,57,47,null,50,54,43,null,43,50,50,null,57,50,43,null,47,50,50,null,54,57,45,null,52,45,50,null,50,57],
       arp:  [62,66,69,74,62,66,69,74,55,59,62,67,62,66,69,74,57,61,64,69,55,59,62,67,62,66,69,74,57,61,64,69,62,66,69,74,59,62,66,71,55,59,62,67,62,66,69,74,55,59,62,67,62,66,69,74,57,61,64,69,62,66,69,74]
     },
+    // 6. Deep Bioluminescent Liquid Drum-and-Bass & Sonar Plucks (E Minor, breakbeat DnB)
     coral_abyss: {
-      len: 64, leadType: 'sawtooth', leadGain: 0.20, hatMode: '16th', dropStartBeat: 49.5, dropEndBeat: 88.5,
+      len: 64, voice: 'sonar', drumStyle: 'dnb', echoAmt: 0.34, leadGain: 0.25, dropStartBeat: 49.5, dropEndBeat: 88.5,
+      chords: [[64,67,71],[60,64,67],[59,62,66],[64,67,71],[60,64,67],[57,60,64],[59,62,66],[64,67,71]],
       lead: [76,null,79,83,86,null,83,79,84,null,83,79,78,null,74,null,76,null,79,84,88,null,86,83,81,null,79,78,76,null,null,null,88,null,86,83,84,null,83,79,81,null,83,86,83,null,79,null,84,null,83,81,79,null,78,76,74,null,78,81,76,null,null,null],
-      bass: [40,40,52,40,40,52,43,47,48,48,60,48,47,47,54,47,40,40,52,40,48,48,55,48,45,45,57,45,47,47,54,47,40,40,52,40,48,48,55,48,45,45,57,45,43,43,55,43,48,48,60,48,45,45,57,45,47,47,54,47,40,null,47,52],
-      arp:  [64,67,71,76,64,67,71,76,60,64,67,72,59,62,66,71,64,67,71,76,60,64,67,72,57,60,64,69,59,62,66,71,64,67,71,76,60,64,67,72,57,60,64,69,55,59,62,67,60,64,67,72,57,60,64,69,59,62,66,71,64,67,71,76]
+      bass: [40,null,52,null,40,null,43,47,48,null,60,null,47,null,54,47,40,null,52,null,48,null,55,48,45,null,57,null,47,null,54,47,40,null,52,null,48,null,55,48,45,null,57,null,43,null,55,43,48,null,60,null,45,null,57,45,47,null,54,47,40,null,47,52],
+      arp:  [64,67,71,76,71,67,64,71,60,64,67,72,59,62,66,71,64,67,71,76,60,64,67,72,57,60,64,69,59,62,66,71,64,67,71,76,60,64,67,72,57,60,64,69,55,59,62,67,60,64,67,72,57,60,64,69,59,62,66,71,64,67,71,76]
     },
+    // 7. Haunted Lavender Pipe-Organ & Creepy Music-Box (C Harmonic Minor, eerie cathedral echo)
     lavender_tower: {
-      len: 64, leadType: 'square', leadGain: 0.22, hatMode: '16th', dropStartBeat: 59.5, dropEndBeat: 93.5,
-      lead: [72,null,75,79,80,null,79,75,74,null,77,79,75,null,72,null,72,null,75,79,84,null,83,79,80,null,79,77,74,null,null,null,84,null,83,79,80,null,79,75,77,null,79,80,79,null,74,null,75,null,77,79,80,null,79,77,75,null,74,71,72,null,null,null],
-      bass: [48,48,null,48,56,null,48,55,50,50,null,50,48,null,51,55,48,48,null,48,47,null,55,47,44,44,null,44,43,null,50,55,48,48,55,48,44,44,51,44,41,41,48,41,43,43,50,43,48,48,51,48,44,44,51,44,43,43,50,43,48,null,43,48],
-      arp:  [60,63,67,72,56,60,63,68,53,56,60,65,60,63,67,72,60,63,67,72,55,59,62,67,56,60,63,68,55,59,62,67,60,63,67,72,56,60,63,68,53,56,60,65,55,59,62,67,60,63,67,72,56,60,63,68,55,59,62,67,60,63,67,72]
+      len: 64, voice: 'organ', drumStyle: 'gothic', echoAmt: 0.38, leadGain: 0.24, dropStartBeat: 59.5, dropEndBeat: 93.5,
+      chords: [[60,63,67],[56,60,63],[53,56,60],[55,59,62],[60,63,67],[56,60,63],[55,59,62],[60,63,67]],
+      lead: [72,null,75,79,80,null,79,75,74,null,77,79,75,null,72,null,72,null,75,79,84,null,83,79,80,null,79,77,74,null,71,null,84,null,83,79,80,null,79,75,77,null,79,80,79,null,74,null,75,null,77,79,80,null,79,77,75,null,74,71,72,null,null,null],
+      bass: [48,null,null,48,56,null,48,55,50,null,null,50,48,null,51,55,48,null,null,48,47,null,55,47,44,null,null,44,43,null,50,55,48,null,55,48,44,null,51,44,41,null,48,41,43,null,50,43,48,null,51,48,44,null,51,44,43,null,50,43,48,null,43,48],
+      arp:  [72,79,83,84,68,75,79,80,65,72,75,77,67,74,79,83,72,79,83,84,67,74,79,83,68,75,79,80,67,74,79,83,72,79,83,84,68,75,79,80,65,72,75,77,67,74,79,83,72,79,83,84,68,75,79,80,67,74,79,83,72,75,79,84]
     },
+    // 8. 80s Outrun Neon Synthwave (G Minor, detuned Juno supersaw & punchy gated snare)
     hamster_arcade: {
-      len: 64, leadType: 'sawtooth', leadGain: 0.21, hatMode: '16th', dropStartBeat: 58.5, dropEndBeat: 96.5,
+      len: 64, voice: 'synthwave', drumStyle: 'outrun', echoAmt: 0.24, leadGain: 0.23, dropStartBeat: 58.5, dropEndBeat: 96.5,
+      chords: [[55,58,62],[60,63,67],[62,66,69],[55,58,62],[58,62,65],[63,67,70],[60,63,67],[62,66,69]],
       lead: [79,79,null,82,86,null,84,82,81,null,82,84,79,null,74,null,79,null,82,86,89,null,86,84,82,null,81,79,81,null,null,null,91,91,null,89,86,null,82,86,87,null,86,82,84,null,79,null,82,null,84,86,87,null,86,84,82,null,81,78,79,null,null,null],
       bass: [43,43,55,43,43,55,46,50,48,48,60,48,50,50,57,50,43,43,55,43,46,46,58,46,48,48,60,48,50,50,62,50,43,43,55,43,46,46,58,46,51,51,63,51,48,48,60,48,46,46,58,46,51,51,63,51,50,50,62,50,43,55,43,null],
       arp:  [67,70,74,79,67,70,74,79,60,63,67,72,62,66,69,74,67,70,74,79,70,74,77,82,60,63,67,72,62,66,69,74,67,70,74,79,70,74,77,82,63,67,70,75,60,63,67,72,70,74,77,82,63,67,70,75,62,66,69,74,67,70,74,79]
     },
+    // 9. Traditional Japanese Koto Plucks & Taiko Drums (B Hirajoshi/Yo Pentatonic!)
     sakura_shrine: {
-      len: 64, leadType: 'square', leadGain: 0.22, hatMode: '16th', dropStartBeat: 59, dropEndBeat: 101.5,
-      lead: [78,null,81,83,86,null,83,81,78,null,81,86,88,null,86,null,83,null,81,78,76,null,78,81,83,null,81,78,74,null,null,null,86,null,88,90,93,null,90,88,86,null,83,86,88,null,83,null,81,null,83,86,83,null,81,78,76,null,78,81,78,null,null,null],
-      bass: [47,47,59,47,47,59,50,54,43,43,55,43,45,45,57,45,47,47,59,47,45,45,57,45,43,43,55,43,50,50,57,50,47,47,59,47,50,50,62,50,43,43,55,43,45,45,57,45,43,43,55,43,47,47,59,47,45,45,57,45,47,null,54,59],
-      arp:  [71,74,78,83,71,74,78,83,67,71,74,79,69,73,76,81,71,74,78,83,69,73,76,81,67,71,74,79,62,66,69,74,71,74,78,83,62,66,69,74,67,71,74,79,69,73,76,81,67,71,74,79,71,74,78,83,69,73,76,81,71,74,78,83]
+      len: 64, voice: 'koto', drumStyle: 'taiko', echoAmt: 0.28, leadGain: 0.28, dropStartBeat: 59, dropEndBeat: 101.5,
+      chords: [[59,64,66],[55,59,62],[57,62,64],[59,64,66],[55,59,62],[57,62,64],[54,59,61],[59,64,66]],
+      lead: [83,null,86,88,90,null,88,86,83,null,78,81,83,null,78,null,76,null,78,83,86,null,83,81,78,null,76,74,78,null,null,null,90,null,88,86,83,null,86,88,90,null,95,93,90,null,86,null,83,null,86,88,86,null,83,78,81,null,78,76,78,null,null,null],
+      bass: [47,null,54,47,47,null,54,null,43,null,50,43,45,null,52,null,47,null,54,47,45,null,52,null,43,null,50,43,50,null,54,null,47,null,54,47,50,null,57,null,43,null,50,43,45,null,52,null,43,null,50,43,47,null,54,null,45,null,52,null,47,null,54,59],
+      arp:  [71,74,78,83,78,74,71,78,67,71,74,79,69,74,76,81,71,74,78,83,69,74,76,81,67,71,74,79,66,71,74,78,71,74,78,83,74,78,83,86,67,71,74,79,69,74,76,81,67,71,74,79,71,74,78,83,69,74,76,81,71,74,78,83]
     },
+    // 10. Final-Boss Symphonic Metal & Power-Chord Brass (D Harmonic Minor, double-kick fury)
     ember: {
-      len: 64, leadType: 'sawtooth', leadGain: 0.22, hatMode: '16th', dropStartBeat: 62, dropEndBeat: 113.5,
+      len: 64, voice: 'boss_metal', drumStyle: 'metal', echoAmt: 0.20, leadGain: 0.24, dropStartBeat: 62, dropEndBeat: 113.5,
+      chords: [[50,57,62],[46,53,58],[45,52,57],[50,57,62],[46,53,58],[48,55,60],[45,52,57],[50,57,62]],
       lead: [74,null,74,77,81,null,80,77,79,null,77,74,76,null,73,null,74,null,77,81,86,null,85,81,82,null,81,77,79,null,null,null,86,86,null,82,81,null,77,81,84,null,82,79,81,null,76,null,77,null,79,81,82,null,81,79,77,null,76,73,74,null,null,null],
       bass: [38,38,50,38,38,50,38,50,46,46,58,46,45,45,57,45,38,38,50,38,38,50,41,45,46,46,58,46,48,48,55,48,38,38,50,38,41,41,53,41,43,43,55,43,45,45,57,45,46,46,58,46,43,43,55,43,45,45,52,45,38,50,38,null],
       arp:  [62,65,69,74,62,65,69,74,58,62,65,70,57,61,64,69,62,65,69,74,65,69,72,77,58,62,65,70,60,64,67,72,62,65,69,74,65,69,72,77,55,58,62,67,57,61,64,69,58,62,65,70,55,58,62,67,57,61,64,69,62,65,69,74]
+    },
+    // 11. Dreamy Zero-G Space Celesta & Floating Cosmic Lo-Fi (Eb Major, lush 0.62G halftime vibe)
+    moon_hamster: {
+      len: 64, voice: 'space', drumStyle: 'halftime', echoAmt: 0.42, leadGain: 0.27, dropStartBeat: 60, dropEndBeat: 86,
+      chords: [[63,67,70,74],[56,60,63,67],[58,62,65,68],[63,67,70,74],[60,63,67,70],[56,60,63,67],[58,62,65,70],[63,67,70,74]],
+      lead: [75,null,null,79,82,null,87,null,84,null,82,79,80,null,79,null,77,null,null,79,82,null,84,null,82,null,80,79,77,null,75,null,87,null,86,82,84,null,82,79,80,null,82,87,86,null,82,null,84,null,82,80,79,null,77,75,77,null,79,82,75,null,null,null],
+      bass: [51,null,null,58,51,null,null,null,44,null,null,51,46,null,null,53,48,null,null,55,44,null,null,51,46,null,null,53,51,null,58,null,51,null,null,58,48,null,null,55,44,null,null,51,46,null,null,53,44,null,null,51,48,null,null,55,46,null,null,53,51,null,58,null],
+      arp:  [75,79,82,87,82,79,75,82,68,72,75,80,70,74,77,82,72,75,79,84,68,72,75,80,70,74,77,82,75,79,82,87,75,79,82,87,72,75,79,84,68,72,75,80,70,74,77,82,68,72,75,80,72,75,79,84,70,74,77,82,75,79,82,87]
+    },
+    // 12. Funky Carnival Pinball Electric Organ & Brass Stabs (Bb Major, upbeat pinball groove!)
+    poke_pinball: {
+      len: 64, voice: 'pinball', drumStyle: 'funk', echoAmt: 0.12, leadGain: 0.25, dropStartBeat: 63, dropEndBeat: 91,
+      chords: [[58,62,65],[63,67,70],[65,69,72],[58,62,65],[60,63,67],[65,69,72],[58,62,65],[65,69,72]],
+      lead: [70,null,74,77,82,null,79,77,74,null,77,79,82,null,86,null,84,null,82,79,77,null,79,82,84,null,82,77,79,null,74,null,86,null,86,84,82,null,79,82,84,null,86,89,86,null,82,null,79,null,82,84,86,null,84,82,79,null,77,74,70,null,null,null],
+      bass: [46,null,50,53,58,null,53,50,51,null,55,58,53,null,57,60,48,null,51,55,53,null,57,60,46,null,50,53,53,null,58,53,46,null,50,53,55,null,58,62,51,null,55,58,53,null,57,60,51,null,55,58,46,null,50,53,53,null,57,60,46,null,53,46],
+      arp:  [58,62,65,70,58,62,65,70,63,67,70,75,65,69,72,77,60,63,67,72,65,69,72,77,58,62,65,70,65,69,72,77,58,62,65,70,67,70,74,79,63,67,70,75,65,69,72,77,63,67,70,75,58,62,65,70,65,69,72,77,58,62,65,70]
+    },
+    // 13. Hypnotic Underwater Bioluminescent Trance (F# Minor, swirling resonant synth + liquid bells)
+    gravity_reef: {
+      len: 64, voice: 'trance', drumStyle: 'trance', echoAmt: 0.38, leadGain: 0.24, dropStartBeat: 53.5, dropEndBeat: 100.5,
+      chords: [[54,57,61],[62,66,69],[61,65,68],[54,57,61],[59,62,66],[57,61,64],[61,65,68],[54,57,61]],
+      lead: [78,null,81,85,88,null,85,81,83,null,81,78,76,null,73,null,78,null,81,85,90,null,88,85,83,null,81,80,78,null,null,null,90,null,88,85,86,null,85,81,83,null,85,88,85,null,80,null,81,null,83,85,86,null,85,83,81,null,80,76,78,null,null,null],
+      bass: [42,42,54,42,42,54,45,49,50,50,62,50,49,49,56,49,42,42,54,42,47,47,59,47,45,45,57,45,49,49,56,49,42,42,54,42,50,50,62,50,47,47,59,47,49,49,56,49,50,50,62,50,45,45,57,45,49,49,56,49,42,null,49,54],
+      arp:  [66,69,73,78,73,69,66,73,62,66,69,74,61,65,68,73,66,69,73,78,59,62,66,71,57,61,64,69,61,65,68,73,66,69,73,78,62,66,69,74,59,62,66,71,61,65,68,73,62,66,69,74,57,61,64,69,61,65,68,73,66,69,73,78]
+    },
+    // 14. Bikini Bottom Electric Disco-Funk House (D Major, octave disco slap bass + cowbell + strings!)
+    jellyfish_jam: {
+      len: 64, voice: 'disco', drumStyle: 'disco', echoAmt: 0.18, leadGain: 0.25, dropStartBeat: 48.5, dropEndBeat: 110.5,
+      chords: [[62,66,69,73],[55,59,62,66],[57,61,64,67],[62,66,69,73],[59,62,66,69],[55,59,62,66],[57,61,64,69],[62,66,69,73]],
+      lead: [74,74,null,78,81,null,83,81,79,null,78,74,76,null,78,null,74,null,78,81,86,null,83,81,79,null,81,83,81,null,78,null,86,86,null,83,81,null,78,81,83,null,86,88,86,null,81,null,79,null,81,83,86,null,83,81,78,null,76,78,74,null,null,null],
+      bass: [50,62,50,62,50,62,54,57,43,55,43,55,45,57,45,57,50,62,50,62,47,59,47,59,43,55,43,55,45,57,45,57,50,62,50,62,47,59,47,59,43,55,43,55,45,57,45,57,43,55,43,55,50,62,50,62,45,57,45,57,50,62,50,null],
+      arp:  [62,66,69,74,62,66,69,74,55,59,62,67,57,61,64,69,62,66,69,74,59,62,66,71,55,59,62,67,57,61,64,69,62,66,69,74,59,62,66,71,55,59,62,67,57,61,64,69,55,59,62,67,62,66,69,74,57,61,64,69,62,66,69,74]
+    },
+    // 15. High-Voltage Magnet Lab Electro-Industrial Boss (E Minor, plasma FM lead + wobble bass!)
+    magnet_lab: {
+      len: 64, voice: 'electro', drumStyle: 'industrial', echoAmt: 0.22, leadGain: 0.24, dropStartBeat: 68.5, dropEndBeat: 103.5,
+      chords: [[52,59,64],[48,55,60],[47,54,59],[52,59,64],[48,55,60],[50,57,62],[47,54,59],[52,59,64]],
+      lead: [76,null,76,79,83,null,82,79,81,null,79,76,78,null,75,null,76,null,79,83,88,null,87,83,84,null,83,79,81,null,null,null,88,88,null,84,83,null,79,83,86,null,84,81,83,null,78,null,79,null,81,83,84,null,83,81,79,null,78,75,76,null,null,null],
+      bass: [40,40,52,40,40,52,40,52,48,48,60,48,47,47,59,47,40,40,52,40,40,52,43,47,48,48,60,48,50,50,57,50,40,40,52,40,43,43,55,43,45,45,57,45,47,47,59,47,48,48,60,48,45,45,57,45,47,47,54,47,40,52,40,null],
+      arp:  [64,67,71,76,64,67,71,76,60,64,67,72,59,63,66,71,64,67,71,76,67,71,74,79,60,64,67,72,62,66,69,74,64,67,71,76,67,71,74,79,57,60,64,69,59,63,66,71,60,64,67,72,57,60,64,69,59,63,66,71,64,67,71,76]
     }
   };
 
@@ -1325,12 +1671,17 @@
     constructor() {
       this.ctx = null;
       this.master = null;
+      this.echoIn = null;
+      this.echoDelay = null;
+      this.echoWet = null;
       this.noiseBuf = null;
       this.muted = !!saveData.muted;
       this.playing = false;
       this.bpm = 116;
       this.speedMult = 1.0;
+      this.portalSpeedScale = 1.0;
       this.track = TRACKS.route1;
+      this.portalSteps = new Set();
       this.songStartCtxTime = 0;
       this.songStartPerfTime = 0;
       this.startBeatOffset = 0;
@@ -1370,7 +1721,7 @@
       document.body.appendChild(this._testEl);
     }
 
-    effectiveBpm() { return this.bpm * this.speedMult; }
+    effectiveBpm() { return this.bpm * this.speedMult * this.portalSpeedScale; }
 
     unlockFromGesture() {
       setIosPlaybackSession();
@@ -1403,13 +1754,34 @@
         this.master.gain.value = this.muted ? 0 : 0.95;
         try {
           const comp = this.ctx.createDynamicsCompressor();
-          comp.threshold.value = -8; comp.knee.value = 14; comp.ratio.value = 3.5;
+          comp.threshold.value = -9; comp.knee.value = 14; comp.ratio.value = 3.5;
           this.master.connect(comp); comp.connect(this.ctx.destination);
         } catch (_) {
           this.master.connect(this.ctx.destination);
         }
 
-        const len = Math.floor((this.ctx.sampleRate || 44100) * 0.4);
+        // Studio Beat-Synced Echo Bus (adds lush depth to underwater, moon & organ stages!)
+        try {
+          this.echoIn = this.ctx.createGain();
+          this.echoDelay = this.ctx.createDelay(1.0);
+          this.echoDelay.delayTime.value = 0.25;
+          const echoLP = this.ctx.createBiquadFilter();
+          echoLP.type = 'lowpass'; echoLP.frequency.value = 2600;
+          const echoFb = this.ctx.createGain();
+          echoFb.gain.value = 0.34;
+          this.echoWet = this.ctx.createGain();
+          this.echoWet.gain.value = 0.18;
+          this.echoIn.connect(this.echoDelay);
+          this.echoDelay.connect(echoLP);
+          echoLP.connect(echoFb);
+          echoFb.connect(this.echoDelay);
+          echoLP.connect(this.echoWet);
+          this.echoWet.connect(this.master);
+        } catch (_) {
+          this.echoIn = null;
+        }
+
+        const len = Math.floor((this.ctx.sampleRate || 44100) * 0.55);
         this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate || 44100);
         const d = this.noiseBuf.getChannelData(0);
         for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
@@ -1427,6 +1799,14 @@
       return this.ctx;
     }
 
+    _updateEchoForTrack() {
+      if (!this.ctx || !this.echoDelay || !this.echoWet) return;
+      const spb = 60 / this.effectiveBpm();
+      // Dotted-8th beat-synced echo!
+      this.echoDelay.delayTime.setTargetAtTime(Math.min(0.85, spb * 0.75), this.ctx.currentTime, 0.03);
+      this.echoWet.gain.setTargetAtTime(this.track.echoAmt || 0.16, this.ctx.currentTime, 0.04);
+    }
+
     _reanchor() {
       if (!this.ctx) return;
       const spb = 60 / this.effectiveBpm();
@@ -1435,6 +1815,21 @@
       this.songStartCtxTime = this.ctx.currentTime - curBeat * spb;
       this.nextStep = Math.floor(curBeat * 4);
       this._needsReanchor = false;
+      this._updateEchoForTrack();
+    }
+
+    setSpeedScale(scale) {
+      if (!this.playing || Math.abs(this.portalSpeedScale - scale) < 0.005) return;
+      const curBeat = this.getCurrentBeat();
+      this.portalSpeedScale = scale;
+      const spb = 60 / this.effectiveBpm();
+      this.startBeatOffset = curBeat;
+      this.songStartPerfTime = performance.now();
+      if (this.ctx && this.ctx.state === 'running') {
+        this.songStartCtxTime = this.ctx.currentTime - curBeat * spb;
+        this.nextStep = Math.max(this.nextStep, Math.floor(curBeat * 4));
+      }
+      this._updateEchoForTrack();
     }
 
     setMuted(m) {
@@ -1446,11 +1841,19 @@
       }
     }
 
-    startTrack(stage, fromBeat = 0, speedMult = 1.0) {
+    startTrack(stage, fromBeat = 0, speedMult = 1.0, portalSpeedScale = 1.0) {
       this.stopMusic();
       this.bpm = stage.bpm;
       this.speedMult = speedMult;
+      this.portalSpeedScale = portalSpeedScale;
       this.track = TRACKS[stage.id] || TRACKS.route1;
+      // Compute exact portal 16th-steps directly from the stage layout for dead-on musical sync!
+      this.portalSteps = new Set();
+      try {
+        const built = stage.build();
+        built.portals.forEach(pt => this.portalSteps.add(Math.round((pt.x / TILES_PER_BEAT) * 4)));
+      } catch (_) {}
+
       this.startBeatOffset = fromBeat;
       this.playing = true;
       this.songStartPerfTime = performance.now();
@@ -1461,6 +1864,7 @@
         this.songStartCtxTime = ctx.currentTime + 0.015 - fromBeat * spb;
         this.nextStep = Math.floor(fromBeat * 4);
         this._needsReanchor = (ctx.state !== 'running');
+        this._updateEchoForTrack();
         if (ctx.state === 'running') this._scheduler();
         this.timerId = setInterval(() => this._scheduler(), 20);
       }
@@ -1476,7 +1880,7 @@
       if (!this.playing) return this.startBeatOffset;
       const spb = 60 / this.effectiveBpm();
       if (this.ctx && this.ctx.state === 'running' && !this._needsReanchor) {
-        return Math.max(this.startBeatOffset, (this.ctx.currentTime - this.songStartCtxTime) / spb);
+        return Math.max(0, (this.ctx.currentTime - this.songStartCtxTime) / spb);
       }
       const elapsedSec = (performance.now() - this.songStartPerfTime) / 1000;
       return this.startBeatOffset + elapsedSec / spb;
@@ -1502,35 +1906,318 @@
       const idx = ((globalStep % tr.len) + tr.len) % tr.len;
       const beat = globalStep / 4;
       const inDrop = beat >= tr.dropStartBeat && beat < tr.dropEndBeat;
-      const inBuild = beat >= tr.dropStartBeat - 4 && beat < tr.dropStartBeat;
 
-      if (idx % 4 === 0 || (inDrop && idx % 8 === 6)) this._kick(t, inDrop ? 0.50 : 0.42);
-      if (idx % 8 === 4 || (inBuild && idx % 2 === 0)) this._snare(t, inBuild ? 0.18 + (beat - (tr.dropStartBeat - 4)) * 0.03 : 0.24);
-      if (tr.hatMode === '16th' || inDrop || idx % 2 === 0) this._hat(t, idx % 4 === 2 ? 0.10 : (idx % 2 === 0 ? 0.068 : 0.04));
+      // Exact Portal Sync: drum-fill riser 1 bar before any portal + shimmering crash right ON the portal!
+      let nearPortalFill = false;
+      if (this.portalSteps.has(globalStep)) {
+        this._crash(t, 0.24);
+        this._kick(t, 0.56);
+      } else {
+        for (const ps of this.portalSteps) {
+          const dist = ps - globalStep;
+          if (dist > 0 && dist <= 8) { nearPortalFill = true; break; }
+        }
+      }
 
+      // ---- 1. GENRE-BESPOKE DRUM GROOVES ----
+      const ds = tr.drumStyle || 'rock';
+      if (nearPortalFill && idx % 2 === 0) {
+        this._snare(t, 0.14 + (idx % 8) * 0.025);
+      } else if (ds === 'island') {
+        if (idx % 8 === 0 || idx % 8 === 6) this._kick(t, 0.40);
+        if (idx % 8 === 4) this._woodblock(t, 760, 0.16);
+        if (idx % 4 === 2) this._hat(t, 0.065);
+        if (idx % 2 === 1) this._hat(t, 0.032);
+      } else if (ds === 'polka') {
+        if (idx % 8 === 0 || idx % 8 === 4) this._kick(t, 0.40);
+        if (idx % 4 === 2) this._woodblock(t, 980, 0.18);
+        if (idx % 8 === 4) this._snare(t, 0.16);
+      } else if (ds === 'chill') {
+        if (idx % 8 === 0 || (inDrop && idx % 8 === 6)) this._kick(t, 0.34);
+        if (idx % 8 === 4) this._snare(t, 0.15);
+        if (idx % 4 === 2) this._hat(t, 0.055);
+      } else if (ds === 'dnb') {
+        // Authentic liquid Drum & Bass breakbeat!
+        if (idx % 16 === 0 || idx % 16 === 10) this._kick(t, 0.52);
+        if (idx % 16 === 4 || idx % 16 === 12) this._snare(t, 0.29);
+        if (idx % 2 === 0 || inDrop) this._hat(t, idx % 4 === 2 ? 0.095 : 0.048);
+      } else if (ds === 'gothic') {
+        if (idx % 8 === 0) this._taiko(t, 82, 0.44);
+        if (idx % 8 === 4) this._snare(t, 0.18);
+        if (idx % 4 === 2 && inDrop) this._woodblock(t, 640, 0.11);
+      } else if (ds === 'taiko') {
+        // Resonant Japanese Taiko booms + crisp Hyoshigi wooden clacks!
+        if (idx % 8 === 0 || idx % 16 === 6 || (inDrop && idx % 8 === 6)) this._taiko(t, 96, 0.52);
+        if (idx % 8 === 4) this._taiko(t, 148, 0.32);
+        if (idx % 16 === 12 || idx % 16 === 14) this._woodblock(t, 1620, 0.17);
+        if (idx % 4 === 2) this._hat(t, 0.05);
+      } else if (ds === 'halftime') {
+        // Dreamy Zero-G Moon half-time beat
+        if (idx % 16 === 0 || idx % 16 === 10) this._kick(t, 0.42);
+        if (idx % 16 === 8) this._snare(t, 0.22);
+        if (idx % 4 === 2) this._hat(t, 0.055);
+      } else if (ds === 'disco') {
+        // Classic 4-on-the-floor Disco House + offbeat open hi-hat + cowbell!
+        if (idx % 4 === 0) this._kick(t, 0.50);
+        if (idx % 8 === 4) this._snare(t, 0.27);
+        if (idx % 4 === 2) this._hat(t, 0.12, 0.09);
+        if (inDrop && (idx % 8 === 2 || idx % 8 === 6)) this._woodblock(t, 560, 0.15);
+      } else if (ds === 'funk') {
+        if (idx % 8 === 0 || idx % 16 === 6 || idx % 16 === 14) this._kick(t, 0.48);
+        if (idx % 8 === 4) this._snare(t, 0.28);
+        if (idx % 2 === 0) this._hat(t, idx % 4 === 2 ? 0.09 : 0.05);
+      } else if (ds === 'metal' || ds === 'industrial') {
+        if (idx % 4 === 0 || (inDrop && idx % 2 === 0)) this._kick(t, 0.52);
+        if (idx % 8 === 4) this._snare(t, 0.30);
+        if (idx % 2 === 0 || inDrop) this._hat(t, idx % 4 === 2 ? 0.095 : 0.05);
+      } else {
+        // rock / bounce / outrun / trance
+        if (idx % 4 === 0 || (inDrop && idx % 8 === 6)) this._kick(t, inDrop ? 0.50 : 0.42);
+        if (idx % 8 === 4) this._snare(t, ds === 'outrun' ? 0.31 : 0.25);
+        if (idx % 2 === 0 || inDrop) this._hat(t, idx % 4 === 2 ? 0.095 : 0.048);
+      }
+
+      // ---- 2. CHORD PROGRESSION PADS / STRUMS / STABS (Every 2 Beats = 8 Steps!) ----
+      const chordIdx = Math.floor(idx / 8) % (tr.chords ? tr.chords.length : 1);
+      const ch = tr.chords ? tr.chords[chordIdx] : null;
+      if (ch) {
+        if ((tr.voice === 'steel_drum' || tr.voice === 'whistle') && (idx % 8 === 2 || idx % 8 === 6)) {
+          // Bouncy off-beat Ukulele / Acoustic Guitar chord strum!
+          ch.forEach((m, ci) => this._tone(t + ci * 0.014, midiToFreq(m), 'triangle', stepDur * 1.5, 0.075, 2200, true));
+        } else if ((tr.voice === 'pinball' || tr.voice === 'disco') && (idx % 8 === 0 || idx % 8 === 6)) {
+          // Punchy Carnival Brass / Disco String Stabs!
+          ch.forEach(m => this._tone(t, midiToFreq(m + 12), 'sawtooth', stepDur * 1.1, 0.052, 2400, true));
+        } else if (tr.voice === 'boss_metal' && idx % 4 === 0) {
+          // Driving Power-Chord Fifths!
+          ch.slice(0, 2).forEach(m => this._tone(t, midiToFreq(m), 'sawtooth', stepDur * 1.6, 0.085, 1300, false));
+        } else if (idx % 8 === 0) {
+          // Warm Lush Harmonic Pad!
+          const padDur = stepDur * 7.2;
+          ch.forEach(m => this._tone(t, midiToFreq(m), tr.voice === 'organ' ? 'sawtooth' : 'triangle', padDur, tr.voice === 'space' || tr.voice === 'crystal' || tr.voice === 'trance' ? 0.068 : 0.046, tr.voice === 'organ' ? 1450 : 1200, true));
+        }
+      }
+
+      // ---- 3. BESPOKE STAGE BASSLINE ----
       const bNote = tr.bass[idx];
-      if (bNote != null) this._tone(t, midiToFreq(bNote), inDrop ? 'sawtooth' : 'triangle', stepDur * 1.45, inDrop ? 0.24 : 0.30, inDrop ? 950 : 1250);
+      if (bNote != null) {
+        const bf = midiToFreq(bNote);
+        if (tr.voice === 'electro' || tr.voice === 'trance' || tr.voice === 'synthwave') {
+          this._wobbleBass(t, bf, stepDur * 1.45, inDrop ? 0.28 : 0.24, tr.voice === 'electro' ? 1900 : 1400);
+        } else if (tr.voice === 'disco' || tr.voice === 'pinball') {
+          this._wobbleBass(t, bf, stepDur * 1.1, 0.28, 1750);
+        } else if (tr.voice === 'space' || tr.voice === 'crystal') {
+          this._tone(t, bf, 'sine', stepDur * 2.4, 0.32, 650, false);
+        } else {
+          this._tone(t, bf, inDrop ? 'sawtooth' : 'triangle', stepDur * 1.45, inDrop ? 0.24 : 0.30, inDrop ? 950 : 1250, false);
+        }
+      }
+
+      // ---- 4. TEXTURAL ARPEGGIO / SPARKLE LAYER ----
       const aNote = tr.arp[idx];
-      if (aNote != null) this._tone(t, midiToFreq(aNote + (inDrop ? 12 : 0)), 'square', stepDur * 0.72, inDrop ? 0.085 : 0.062, 2800);
+      if (aNote != null) {
+        const af = midiToFreq(aNote + (inDrop ? 12 : 0));
+        if (tr.voice === 'crystal' || tr.voice === 'space' || tr.voice === 'organ') {
+          if (idx % 2 === 0 || inDrop) this._fmBell(t, af, stepDur * 1.5, 0.065, 2.756, 1.4);
+        } else if (tr.voice === 'koto') {
+          if (idx % 2 === 0) this._kotoPluck(t, af, stepDur * 1.2, 0.085);
+        } else if (tr.voice === 'sonar' || tr.voice === 'trance') {
+          this._tone(t, af, 'triangle', stepDur * 0.72, inDrop ? 0.095 : 0.068, 2400, true);
+        } else {
+          this._tone(t, af, tr.voice === 'synthwave' || tr.voice === 'electro' ? 'sawtooth' : 'triangle', stepDur * 0.65, inDrop ? 0.072 : 0.050, 2200, true);
+        }
+      }
+
+      // ---- 5. MEMORABLE SIGNATURE LEAD INSTRUMENT ----
       const lNote = tr.lead[idx];
       if (lNote != null) {
-        const f = midiToFreq(lNote + (inDrop ? 12 : 0));
-        this._tone(t, f, tr.leadType, stepDur * 1.85, tr.leadGain, inDrop ? 3400 : 2800);
-        if (inDrop) this._tone(t, f * 1.005, 'triangle', stepDur * 1.9, 0.11, 2800);
+        const lf = midiToFreq(lNote + (inDrop ? 12 : 0));
+        const g = tr.leadGain || 0.24;
+        switch (tr.voice) {
+          case 'steel_drum': this._fmBell(t, lf, stepDur * 1.8, g, 2.0, 2.6); break;
+          case 'marimba':    this._fmBell(t, lf, stepDur * 1.4, g, 4.0, 1.5); break;
+          case 'crystal':    this._fmBell(t, lf, stepDur * 2.5, g, 2.756, 2.2); break;
+          case 'space':      this._fmBell(t, lf, stepDur * 3.0, g, 3.0, 1.3); this._vibratoLead(t, lf * 0.5, 'sine', stepDur * 2.6, g * 0.45, 5.2, 6); break;
+          case 'koto':       this._kotoPluck(t, lf, stepDur * 2.2, g * 1.05); break;
+          case 'organ':      this._organLead(t, lf, stepDur * 2.1, g); break;
+          case 'whistle':    this._vibratoLead(t, lf, 'sine', stepDur * 1.9, g, 6.2, 10); break;
+          case 'sonar':      this._wobbleBass(t, lf, stepDur * 1.8, g, 3200, true); break;
+          case 'pinball':    this._organLead(t, lf, stepDur * 1.5, g * 0.95); break;
+          case 'disco':      this._supersaw(t, lf, stepDur * 1.65, g * 0.85, 9, 3200); break;
+          case 'synthwave':  this._supersaw(t, lf, stepDur * 1.9, g * 0.9, 14, 3400); break;
+          case 'trance':     this._supersaw(t, lf, stepDur * 1.85, g * 0.85, 16, 3600); break;
+          case 'gym_rock':   this._supersaw(t, lf, stepDur * 1.85, g * 0.92, 10, 3200); break;
+          case 'boss_metal': this._supersaw(t, lf, stepDur * 1.9, g * 0.95, 18, 3800); break;
+          case 'electro':    this._fmBell(t, lf, stepDur * 1.6, g, 1.5, 4.2); break;
+          default:           this._tone(t, lf, 'triangle', stepDur * 1.8, g, 2800, true);
+        }
       }
     }
 
-    _tone(t, freq, type, dur, vol, cutoff = 2400) {
+    _connectOut(node, useEcho = false) {
+      node.connect(this.master);
+      if (useEcho && this.echoIn) node.connect(this.echoIn);
+    }
+
+    _tone(t, freq, type, dur, vol, cutoff = 2400, useEcho = false) {
       const ctx = this.ctx; if (!ctx) return;
       const startT = Math.max(t, ctx.currentTime + 0.001);
       const osc = ctx.createOscillator(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
       osc.type = type; osc.frequency.setValueAtTime(freq, startT);
       filter.type = 'lowpass'; filter.frequency.setValueAtTime(cutoff, startT);
       gain.gain.setValueAtTime(0.0001, startT);
-      gain.gain.linearRampToValueAtTime(vol, startT + 0.006);
+      gain.gain.linearRampToValueAtTime(vol, startT + 0.007);
       gain.gain.exponentialRampToValueAtTime(0.0001, startT + Math.max(0.02, dur));
-      osc.connect(filter); filter.connect(gain); gain.connect(this.master);
+      osc.connect(filter); filter.connect(gain); this._connectOut(gain, useEcho);
       osc.start(startT); osc.stop(startT + Math.max(0.03, dur) + 0.02);
+    }
+
+    // Metallic Steel-Drum / Marimba / Crystal Bell / Space Celesta FM Voice!
+    _fmBell(t, freq, dur, vol, ratio = 2.0, modIndex = 2.0) {
+      const ctx = this.ctx; if (!ctx) return;
+      const startT = Math.max(t, ctx.currentTime + 0.001);
+      const car = ctx.createOscillator(), mod = ctx.createOscillator();
+      const modGain = ctx.createGain(), outGain = ctx.createGain();
+      car.type = 'sine'; car.frequency.setValueAtTime(freq, startT);
+      mod.type = 'sine'; mod.frequency.setValueAtTime(freq * ratio, startT);
+      modGain.gain.setValueAtTime(freq * modIndex * 0.45, startT);
+      modGain.gain.exponentialRampToValueAtTime(0.01, startT + Math.max(0.04, dur * 0.55));
+      outGain.gain.setValueAtTime(0.0001, startT);
+      outGain.gain.linearRampToValueAtTime(vol, startT + 0.004);
+      outGain.gain.exponentialRampToValueAtTime(0.0001, startT + Math.max(0.05, dur));
+      mod.connect(modGain); modGain.connect(car.frequency);
+      car.connect(outGain); this._connectOut(outGain, true);
+      car.start(startT); mod.start(startT);
+      car.stop(startT + dur + 0.03); mod.stop(startT + dur + 0.03);
+    }
+
+    // Authentic Plucked Japanese Koto String (sharp pick transient + slight pitch drop)!
+    _kotoPluck(t, freq, dur, vol) {
+      const ctx = this.ctx; if (!ctx) return;
+      const startT = Math.max(t, ctx.currentTime + 0.001);
+      const osc = ctx.createOscillator(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq * 1.028, startT);
+      osc.frequency.exponentialRampToValueAtTime(freq, startT + 0.035);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(4200, startT);
+      filter.frequency.exponentialRampToValueAtTime(520, startT + Math.max(0.08, dur * 0.75));
+      filter.Q.value = 2.4;
+      gain.gain.setValueAtTime(0.0001, startT);
+      gain.gain.linearRampToValueAtTime(vol, startT + 0.003);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startT + Math.max(0.06, dur));
+      osc.connect(filter); filter.connect(gain); this._connectOut(gain, true);
+      osc.start(startT); osc.stop(startT + dur + 0.03);
+    }
+
+    // Haunted Cathedral Pipe-Organ / Carnival Hammond Organ (stacked harmonics + gentle vibrato)!
+    _organLead(t, freq, dur, vol) {
+      const ctx = this.ctx; if (!ctx) return;
+      const startT = Math.max(t, ctx.currentTime + 0.001);
+      const lfo = ctx.createOscillator(), lfoG = ctx.createGain();
+      lfo.frequency.value = 5.5; lfoG.gain.value = 3.2;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, startT);
+      gain.gain.linearRampToValueAtTime(vol * 0.45, startT + 0.014);
+      gain.gain.setValueAtTime(vol * 0.40, startT + Math.max(0.03, dur * 0.72));
+      gain.gain.exponentialRampToValueAtTime(0.0001, startT + Math.max(0.06, dur));
+      [1, 2, 3].forEach((mult, idx) => {
+        const osc = ctx.createOscillator(), g = ctx.createGain();
+        osc.type = idx === 0 ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(freq * mult, startT);
+        g.gain.value = idx === 0 ? 0.65 : (idx === 1 ? 0.35 : 0.16);
+        lfoG.connect(osc.frequency);
+        osc.connect(g); g.connect(gain);
+        osc.start(startT); osc.stop(startT + dur + 0.03);
+      });
+      lfo.connect(lfoG); lfo.start(startT); lfo.stop(startT + dur + 0.03);
+      this._connectOut(gain, true);
+    }
+
+    // Expressive Vibrato Flute / Whistle / Space Theremin!
+    _vibratoLead(t, freq, type, dur, vol, rate = 6, depth = 8) {
+      const ctx = this.ctx; if (!ctx) return;
+      const startT = Math.max(t, ctx.currentTime + 0.001);
+      const osc = ctx.createOscillator(), lfo = ctx.createOscillator(), lfoG = ctx.createGain(), gain = ctx.createGain();
+      osc.type = type; osc.frequency.setValueAtTime(freq, startT);
+      lfo.frequency.value = rate; lfoG.gain.value = depth;
+      lfo.connect(lfoG); lfoG.connect(osc.frequency);
+      gain.gain.setValueAtTime(0.0001, startT);
+      gain.gain.linearRampToValueAtTime(vol, startT + 0.018);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startT + Math.max(0.05, dur));
+      osc.connect(gain); this._connectOut(gain, true);
+      osc.start(startT); lfo.start(startT);
+      osc.stop(startT + dur + 0.03); lfo.stop(startT + dur + 0.03);
+    }
+
+    // Lush Dual-Detuned Supersaw (Synthwave, Gym Rock, Trance, Disco, Boss Metal)!
+    _supersaw(t, freq, dur, vol, detuneCents = 12, cutoff = 3200) {
+      const ctx = this.ctx; if (!ctx) return;
+      const startT = Math.max(t, ctx.currentTime + 0.001);
+      const filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(cutoff, startT);
+      filter.frequency.exponentialRampToValueAtTime(Math.max(600, cutoff * 0.4), startT + Math.max(0.06, dur));
+      gain.gain.setValueAtTime(0.0001, startT);
+      gain.gain.linearRampToValueAtTime(vol * 0.55, startT + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startT + Math.max(0.04, dur));
+      [-detuneCents, detuneCents].forEach(dt => {
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(freq, startT); osc.detune.value = dt;
+        osc.connect(filter); osc.start(startT); osc.stop(startT + dur + 0.03);
+      });
+      filter.connect(gain); this._connectOut(gain, true);
+    }
+
+    // Resonant Pluck / Slap-Disco / Electro Wobble Bass!
+    _wobbleBass(t, freq, dur, vol, peakCutoff = 1800, useEcho = false) {
+      const ctx = this.ctx; if (!ctx) return;
+      const startT = Math.max(t, ctx.currentTime + 0.001);
+      const osc = ctx.createOscillator(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(freq, startT);
+      filter.type = 'lowpass'; filter.Q.value = 3.6;
+      filter.frequency.setValueAtTime(peakCutoff, startT);
+      filter.frequency.exponentialRampToValueAtTime(240, startT + Math.max(0.04, dur * 0.72));
+      gain.gain.setValueAtTime(0.0001, startT);
+      gain.gain.linearRampToValueAtTime(vol, startT + 0.005);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startT + Math.max(0.04, dur));
+      osc.connect(filter); filter.connect(gain); this._connectOut(gain, useEcho);
+      osc.start(startT); osc.stop(startT + dur + 0.03);
+    }
+
+    _taiko(t, freq = 96, vol = 0.48) {
+      const ctx = this.ctx; if (!ctx) return;
+      const startT = Math.max(t, ctx.currentTime + 0.001);
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq * 1.45, startT);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.62, startT + 0.24);
+      gain.gain.setValueAtTime(vol, startT);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startT + 0.30);
+      osc.connect(gain); this._connectOut(gain, true);
+      osc.start(startT); osc.stop(startT + 0.32);
+    }
+
+    _woodblock(t, freq = 920, vol = 0.16) {
+      const ctx = this.ctx; if (!ctx) return;
+      const startT = Math.max(t, ctx.currentTime + 0.001);
+      const osc = ctx.createOscillator(), gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, startT);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.72, startT + 0.045);
+      gain.gain.setValueAtTime(vol, startT);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startT + 0.055);
+      osc.connect(gain); gain.connect(this.master);
+      osc.start(startT); osc.stop(startT + 0.065);
+    }
+
+    _crash(t, vol = 0.22) {
+      const ctx = this.ctx; if (!ctx || !this.noiseBuf) return;
+      const startT = Math.max(t, ctx.currentTime + 0.001);
+      const src = ctx.createBufferSource(); src.buffer = this.noiseBuf;
+      const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.setValueAtTime(4200, startT);
+      const gain = ctx.createGain(); gain.gain.setValueAtTime(vol, startT); gain.gain.exponentialRampToValueAtTime(0.0001, startT + 0.44);
+      src.connect(hp); hp.connect(gain); this._connectOut(gain, true);
+      src.start(startT); src.stop(startT + 0.46);
     }
 
     _kick(t, vol) {
@@ -1556,14 +2243,14 @@
       src.start(startT); src.stop(startT + 0.12);
     }
 
-    _hat(t, vol) {
+    _hat(t, vol, dur = 0.04) {
       const ctx = this.ctx; if (!ctx || !this.noiseBuf) return;
       const startT = Math.max(t, ctx.currentTime + 0.001);
       const src = ctx.createBufferSource(); src.buffer = this.noiseBuf;
       const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.setValueAtTime(6800, startT);
-      const gain = ctx.createGain(); gain.gain.setValueAtTime(vol, startT); gain.gain.exponentialRampToValueAtTime(0.0001, startT + 0.04);
+      const gain = ctx.createGain(); gain.gain.setValueAtTime(vol, startT); gain.gain.exponentialRampToValueAtTime(0.0001, startT + dur);
       src.connect(hp); hp.connect(gain); gain.connect(this.master);
-      src.start(startT); src.stop(startT + 0.045);
+      src.start(startT); src.stop(startT + dur + 0.01);
     }
 
     sfxJump() {
@@ -1715,14 +2402,17 @@
   function currentSkin() { return SKINS.find(s => s.id === selectedSkin) || SKINS[0]; }
   function currentSpeedMult() { return turboMode ? 1.25 : 1.0; }
 
-  function createPlayer(x = 0, y = 0, mode = 'cube', gravDir = 1) {
+  function createPlayer(x = 0, y = 0, mode = 'cube', gravDir = 1, speedScale = 1.0) {
+    const onFloor = gravDir === 1 && y <= 0.001;
+    const onCeil = gravDir === -1 && y + 0.92 >= CEIL_Y - 0.01;
     return {
       x, y, prevY: y,
       vy: 0,
       mode,
       gravDir,
-      onGround: y <= 0.001,
-      onSurface: y <= 0.001,
+      speedScale,
+      onGround: onFloor || onCeil,
+      onSurface: onFloor || onCeil,
       coyote: 0,
       robotBoost: 0,
       rot: 0,
@@ -1796,11 +2486,16 @@
     const grid = $('stage-grid');
     grid.innerHTML = '';
     const filtered = STAGES.map((st, idx) => ({ st, idx }))
-      .filter(({ st }) => activeFilter === 'all' || st.theme === activeFilter);
+      .filter(({ st }) => {
+        if (activeFilter === 'all') return true;
+        if (activeFilter === 'gravity') return !!(st.gravityTag || (st.modesTag && st.modesTag.includes('Ball')));
+        return st.theme === activeFilter;
+      });
 
     filtered.forEach(({ st, idx }) => {
       const best = Math.min(100, Math.round(saveData.best[st.id] || 0));
       const badges = saveData.badges[st.id] || [false, false, false];
+      const gravBadge = st.gravScale && st.gravScale !== 1 ? ` · ${st.gravScale}G` : '';
       const card = document.createElement('button');
       card.className = 'stage-card' + (idx === stageIdx ? ' selected' : '');
       card.dataset.theme = st.theme;
@@ -1816,7 +2511,7 @@
           </div>
         </div>
         <div class="stage-meta">
-          <span class="modes-list">${st.modesTag} · ${st.bpm} BPM</span>
+          <span class="modes-list">${st.modesTag}${gravBadge} · ${st.bpm} BPM</span>
           <span class="badge-slots">
             ${[0,1,2].map(b => `<span class="badge-dot${badges[b] ? ' earned' : ''}"></span>`).join('')}
           </span>
@@ -2021,6 +2716,69 @@
       c.fillStyle = '#1c1917'; c.beginPath(); c.ellipse(h*0.12,-h*0.12,s*0.095,s*0.11,0,0,Math.PI*2); c.ellipse(h*0.58,-h*0.12,s*0.095,s*0.11,0,0,Math.PI*2); c.fill();
       c.fillStyle = '#fff'; c.beginPath(); c.arc(h*0.15,-h*0.18,s*0.038,0,Math.PI*2); c.arc(h*0.61,-h*0.18,s*0.038,0,Math.PI*2); c.fill();
       c.fillStyle = '#1c1917'; c.beginPath(); c.arc(h*0.36,h*0.06,s*0.04,0,Math.PI*2); c.fill();
+    } else if (skinId === 'magnemite') {
+      // Flanking Red N / Blue S horseshoe magnets!
+      c.lineWidth = Math.max(2.0, strokeW * 0.85); c.strokeStyle = '#0f172a';
+      [-1, 1].forEach(side => {
+        c.save(); c.translate(side * h * 1.02, 0);
+        // U-magnet body
+        c.fillStyle = '#94a3b8';
+        roundRectPath(c, side > 0 ? -s*0.04 : -s*0.26, -h*0.58, s*0.30, s*0.58, s*0.08); c.fill(); c.stroke();
+        // Cutout notch
+        c.fillStyle = '#0f172a';
+        c.fillRect(side > 0 ? s*0.10 : -s*0.26, -h*0.20, s*0.16, h*0.40);
+        // Red & Blue magnetic tips
+        c.fillStyle = side < 0 ? '#ef4444' : '#38bdf8';
+        c.fillRect(side > 0 ? s*0.12 : -s*0.26, -h*0.56, s*0.14, h*0.32);
+        c.fillStyle = side < 0 ? '#38bdf8' : '#ef4444';
+        c.fillRect(side > 0 ? s*0.12 : -s*0.26, h*0.24, s*0.14, h*0.32);
+        c.restore();
+      });
+      // Top steel screw
+      c.fillStyle = '#cbd5e1'; c.strokeStyle = '#0f172a'; c.lineWidth = strokeW * 0.85;
+      c.fillRect(-s*0.10, -h*1.26, s*0.20, h*0.32); c.strokeRect(-s*0.10, -h*1.26, s*0.20, h*0.32);
+      roundRectPath(c, -s*0.22, -h*1.40, s*0.44, s*0.16, s*0.06); c.fill(); c.stroke();
+      // Chrome metallic body
+      roundRectPath(c, -h, -h, s, s, s*0.28);
+      c.save(); c.clip();
+      const mg = c.createLinearGradient(-h, -h, h, h);
+      mg.addColorStop(0, '#f1f5f9'); mg.addColorStop(0.5, '#cbd5e1'); mg.addColorStop(1, '#64748b');
+      c.fillStyle = mg; c.fillRect(-h, -h, s, s);
+      c.restore();
+      roundRectPath(c, -h, -h, s, s, s*0.28); c.strokeStyle = '#0f172a'; c.lineWidth = strokeW; c.stroke();
+      // Big expressive cyclops eye
+      c.beginPath(); c.arc(h*0.12, -h*0.04, s*0.26, 0, Math.PI*2); c.fillStyle = '#fff'; c.fill(); c.strokeStyle = '#0f172a'; c.lineWidth = Math.max(1.8, s*0.055); c.stroke();
+      c.beginPath(); c.arc(h*0.18, -h*0.04, s*0.10, 0, Math.PI*2); c.fillStyle = '#0f172a'; c.fill();
+      c.beginPath(); c.arc(h*0.22, -h*0.10, s*0.036, 0, Math.PI*2); c.fillStyle = '#fff'; c.fill();
+      // Bottom mini screws
+      [-0.45, 0.52].forEach(sx => {
+        c.beginPath(); c.arc(sx*h, h*0.58, s*0.07, 0, Math.PI*2); c.fillStyle = '#475569'; c.fill();
+      });
+    } else if (skinId === 'capybara') {
+      // Cute rounded brown ears
+      c.strokeStyle = '#451a03'; c.lineWidth = strokeW;
+      [-0.68, 0.44].forEach(ex => {
+        c.beginPath(); c.arc(ex*h, -h*0.86, s*0.17, 0, Math.PI*2); c.fillStyle = '#92400e'; c.fill(); c.stroke();
+      });
+      // Cozy orange yuzu tangerine balanced on top of head!
+      c.beginPath(); c.arc(0, -h*1.16, s*0.20, 0, Math.PI*2); c.fillStyle = '#f97316'; c.fill(); c.stroke();
+      c.fillStyle = '#22c55e'; c.beginPath(); c.ellipse(s*0.09, -h*1.44, s*0.11, s*0.055, -0.4, 0, Math.PI*2); c.fill();
+      // Warm capybara cube body
+      roundRectPath(c, -h, -h, s, s, s*0.26);
+      c.save(); c.clip();
+      c.fillStyle = '#b45309'; c.fillRect(-h, -h, s, s);
+      c.fillStyle = '#d97706'; c.fillRect(-h, -h, s, h*0.42);
+      c.fillStyle = '#78350f'; c.fillRect(h*0.08, -h*0.02, h*0.98, h*0.86);
+      c.restore();
+      roundRectPath(c, -h, -h, s, s, s*0.26); c.strokeStyle = '#451a03'; c.lineWidth = strokeW; c.stroke();
+      // Zen chill half-closed eyes!
+      c.strokeStyle = '#1c1917'; c.lineWidth = Math.max(2.0, s*0.065); c.lineCap = 'round';
+      c.beginPath(); c.moveTo(-h*0.28, -h*0.24); c.lineTo(h*0.04, -h*0.24); c.moveTo(h*0.36, -h*0.24); c.lineTo(h*0.68, -h*0.24); c.stroke();
+      // Cute dark nostrils & serene smile
+      c.fillStyle = '#1c1917';
+      c.beginPath(); c.ellipse(h*0.36, h*0.14, s*0.055, s*0.035, 0, 0, Math.PI*2); c.ellipse(h*0.66, h*0.14, s*0.055, s*0.035, 0, 0, Math.PI*2); c.fill();
+      c.strokeStyle = '#1c1917'; c.lineWidth = Math.max(1.5, s*0.045);
+      c.beginPath(); c.moveTo(h*0.51, h*0.22); c.lineTo(h*0.51, h*0.42); c.moveTo(h*0.34, h*0.44); c.quadraticCurveTo(h*0.51, h*0.56, h*0.68, h*0.44); c.stroke();
     } else {
       c.strokeStyle = '#0f172a'; c.lineWidth = strokeW;
       [-1,1].forEach(side => {
@@ -2071,7 +2829,7 @@
     if (mode === 'ufo') {
       // Hovering UFO dome + mini character pilot inside!
       c.rotate(rot * 0.35);
-      c.scale(scaleX, scaleY);
+      c.scale(scaleX, scaleY * gravDir);
       // Glass dome
       c.fillStyle = 'rgba(186, 230, 253, 0.48)';
       c.strokeStyle = '#0f172a'; c.lineWidth = 2.5;
@@ -2098,15 +2856,15 @@
       c.beginPath(); c.arc(0, 0, h * 1.02, 0, Math.PI * 2); c.clip();
       drawSkinFace(c, s * 0.88, skinId, time, vy);
       c.restore();
-      // Outer glowing hamster-ball shell & ridges
-      c.strokeStyle = '#a855f7'; c.lineWidth = Math.max(3, s * 0.1);
+      // Outer glowing hamster-ball shell & ridges (magenta when grav UP, purple when grav DOWN!)
+      c.strokeStyle = gravDir === -1 ? '#22d3ee' : '#a855f7'; c.lineWidth = Math.max(3, s * 0.1);
       c.beginPath(); c.arc(0, 0, h * 0.98, 0, Math.PI * 2); c.stroke();
       c.strokeStyle = '#0f172a'; c.lineWidth = 2.2;
       c.beginPath(); c.arc(0, 0, h * 1.04, 0, Math.PI * 2); c.stroke();
       // Spin notches around rim
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * Math.PI * 2;
-        c.fillStyle = '#fef08a';
+        c.fillStyle = gravDir === -1 ? '#f472b6' : '#fef08a';
         c.beginPath(); c.arc(Math.cos(a) * h * 0.96, Math.sin(a) * h * 0.96, s * 0.075, 0, Math.PI * 2); c.fill();
       }
       c.restore();
@@ -2139,10 +2897,10 @@
     if (mode === 'robot') {
       // Cute Robot character with springy jet-boots!
       c.rotate(rot * 0.25);
-      c.scale(scaleX, scaleY);
-      const legStretch = Math.max(0, Math.min(0.4, vy * 0.025));
+      c.scale(scaleX, scaleY * gravDir);
+      const legStretch = Math.max(0, Math.min(0.4, (vy * gravDir) * 0.025));
       // Jet flame under boots when boosting
-      if (vy > 3) {
+      if (vy * gravDir > 3) {
         c.fillStyle = '#f97316';
         [-0.32, 0.32].forEach(bx => {
           c.beginPath();
@@ -2165,9 +2923,9 @@
       return;
     }
 
-    // Default CUBE & WING (fly)
+    // Default CUBE & WING (fly) — supports upside-down gravity!
     c.rotate(rot);
-    c.scale(scaleX, scaleY);
+    c.scale(scaleX, scaleY * gravDir);
     if (mode === 'fly') {
       const flap = Math.sin(time * 24) * 0.28;
       c.save();
@@ -2230,7 +2988,8 @@
     particles = [];
     trail = [];
     spiderBeams = [];
-    player = createPlayer(0, 0, 'cube', 1);
+    const startMode = st.startMode || 'cube';
+    player = createPlayer(0, 0, startMode, 1, 1.0);
     holdJump = false;
     jumpBufferTimer = 0;
     orbBufferTimer = 0;
@@ -2246,7 +3005,7 @@
     $('hud-attempt').textContent = `ATT ${attempt}`;
     updatePracticeUI();
     updateBadgeHud();
-    updateModeHud('cube');
+    updateModeHud(startMode);
 
     audio.startTrack(st, 0, currentSpeedMult());
   }
@@ -2260,15 +3019,16 @@
       const cp = checkpoints[checkpoints.length - 1];
       levelObjs.orbs.forEach(o => { if (o.x >= cp.x - 1) o.used = false; });
       levelObjs.pads.forEach(p => { if (p.x >= cp.x - 1) p.used = false; });
-      player = createPlayer(cp.x, cp.y, cp.mode, cp.gravDir || 1);
-      audio.startTrack(st, cp.x / TILES_PER_BEAT, currentSpeedMult());
+      levelObjs.portals.forEach(pt => { if (pt.x >= cp.x - 1) pt.used = false; });
+      player = createPlayer(cp.x, cp.y, cp.mode, cp.gravDir || 1, cp.speedScale || 1.0);
+      audio.startTrack(st, cp.x / TILES_PER_BEAT, currentSpeedMult(), player.speedScale || 1.0);
     } else {
       attempt++;
       resetLevelObjects();
       collectedCoins = [false, false, false];
       updateBadgeHud();
-      player = createPlayer(0, 0, 'cube', 1);
-      audio.startTrack(st, 0, currentSpeedMult());
+      player = createPlayer(0, 0, st.startMode || 'cube', 1, 1.0);
+      audio.startTrack(st, 0, currentSpeedMult(), 1.0);
     }
     updateModeHud(player.mode);
     $('hud-attempt').textContent = `ATT ${attempt}`;
@@ -2276,10 +3036,17 @@
   }
 
   function updateModeHud(mode) {
+    const st = currentStage();
     const m = MODE_META[mode] || MODE_META.cube;
-    $('hud-mode-text').textContent = turboMode ? `${m.label} 1.25×` : m.label;
-    $('hud-mode').style.borderColor = m.color;
-    $('hud-hint').textContent = m.hint;
+    const upTag = player && player.gravDir === -1 ? ' ↑' : '';
+    const gTag = st.gravScale && st.gravScale !== 1 ? ` ${st.gravScale}G` : '';
+    const spdVal = (player ? player.speedScale : 1) * currentSpeedMult();
+    const spdTag = Math.abs(spdVal - 1) > 0.04 ? ` ${spdVal.toFixed(2).replace(/0$/, '')}×` : '';
+    $('hud-mode-text').textContent = `${m.label}${upTag}${gTag}${spdTag}`;
+    $('hud-mode').style.borderColor = (player && player.gravDir === -1) ? '#22d3ee' : m.color;
+    $('hud-hint').textContent = (player && player.gravDir === -1 && (mode === 'cube' || mode === 'robot'))
+      ? 'Upside-Down Gravity! Tap to Jump DOWN from Ceiling!'
+      : m.hint;
   }
 
   function togglePause() {
@@ -2295,7 +3062,7 @@
     } else if (gameState === 'paused') {
       gameState = 'playing';
       $('pause-overlay').classList.add('hidden');
-      audio.startTrack(currentStage(), Math.max(0, player.x / TILES_PER_BEAT), currentSpeedMult());
+      audio.startTrack(currentStage(), Math.max(0, player.x / TILES_PER_BEAT), currentSpeedMult(), player.speedScale || 1.0);
       lastFrameTime = performance.now();
     }
   }
@@ -2345,7 +3112,7 @@
       persistSave();
     }
 
-    $('v-title').textContent = practiceMode ? 'PRACTICE CLEAR!' : (stageIdx === STAGES.length - 1 ? 'ALL 10 WORLDS CLEAR!' : 'STAGE CLEAR!');
+    $('v-title').textContent = practiceMode ? 'PRACTICE CLEAR!' : (stageIdx === STAGES.length - 1 ? `ALL ${STAGES.length} WORLDS CLEAR!` : 'STAGE CLEAR!');
     $('v-subtitle').textContent = `Stage ${st.num}: ${st.name}`;
     $('v-att').textContent = attempt;
     $('v-coins').textContent = `${collectedCoins.filter(Boolean).length}/3`;
@@ -2358,7 +3125,7 @@
 
   function dropCheckpoint() {
     if (!practiceMode || gameState !== 'playing' || !player || player.dead) return;
-    checkpoints.push({ x: player.x, y: player.y, mode: player.mode, gravDir: player.gravDir });
+    checkpoints.push({ x: player.x, y: player.y, mode: player.mode, gravDir: player.gravDir, speedScale: player.speedScale || 1.0 });
     spawnParticles(player.x + 0.5, player.y + 0.5, 10, ['#4ade80','#bbf7d0','#fff'], 4, 0.35, 0.14);
     showToast('CHECKPOINT SET');
   }
@@ -2368,7 +3135,7 @@
   }
 
   // =========================================================================
-  // 7-MODE SIMULATION STEP
+  // 7-MODE + CUSTOM GRAVITY SIMULATION STEP
   // =========================================================================
   function doSpiderTeleport() {
     const oldY = player.y;
@@ -2380,10 +3147,8 @@
     for (const bl of levelObjs.blocks) {
       if (px1 <= bl.x || px0 >= bl.x + bl.w) continue;
       if (newDir === -1) {
-        // Going UP toward ceiling: stop at lowest block bottom above current y
         if (bl.y >= oldY + 0.5 && bl.y - 0.92 < targetY) targetY = bl.y - 0.92;
       } else {
-        // Going DOWN toward floor: stop at highest block top below current y
         const top = bl.y + bl.h;
         if (top <= oldY + 0.2 && top > targetY) targetY = top;
       }
@@ -2403,16 +3168,19 @@
   function updatePlaying(dt) {
     const st = currentStage();
     const finishX = st.beats * TILES_PER_BEAT;
-    const vx = (st.bpm * currentSpeedMult() / 60) * TILES_PER_BEAT;
+    const gScale = st.gravScale || 1.0;
+    const gSqrt = Math.sqrt(gScale);
+    const vx = (st.bpm * currentSpeedMult() * (player.speedScale || 1.0) / 60) * TILES_PER_BEAT;
 
     if (practiceMode && player.x > 16) {
       const lastCpX = checkpoints.length ? checkpoints[checkpoints.length - 1].x : 0;
       if (player.x - lastCpX >= 48 && (player.onGround || player.onSurface || player.mode !== 'cube')) {
-        checkpoints.push({ x: player.x, y: player.y, mode: player.mode, gravDir: player.gravDir });
+        checkpoints.push({ x: player.x, y: player.y, mode: player.mode, gravDir: player.gravDir, speedScale: player.speedScale || 1.0 });
         showToast('AUTO CHECKPOINT', 1.0);
       }
     }
 
+    // Lock world position directly to the live music beat clock across ALL 15 stages (even across Speed Portals!)
     const targetBeat = audio.getCurrentBeat();
     const beatX = targetBeat * TILES_PER_BEAT;
     player.x = Math.abs(beatX - player.x) < 6 ? beatX : player.x + vx * dt;
@@ -2424,43 +3192,66 @@
 
     player.prevY = player.y;
 
-    // ---- Jump Orb activation (works in Cube & Robot!) ----
+    // ---- Jump Orbs & Mid-Air Gravity Flip Orbs! ----
     let orbTriggered = false;
-    if ((player.mode === 'cube' || player.mode === 'robot') && orbBufferTimer > 0) {
+    if (orbBufferTimer > 0 && (player.mode === 'cube' || player.mode === 'robot' || player.mode === 'ball' || player.mode === 'spider' || player.mode === 'ufo')) {
       for (const o of levelObjs.orbs) {
         if (o.used) continue;
+        const isFlipOrb = o.kind === 'flip';
+        if (!isFlipOrb && player.mode !== 'cube' && player.mode !== 'robot' && player.mode !== 'ball') continue;
+        const rad = isFlipOrb ? 1.48 : 1.38;
         const dx = (player.x + 0.5) - o.x, dy = (player.y + 0.5) - o.y;
-        if (dx * dx + dy * dy <= 1.38 * 1.38) {
+        if (dx * dx + dy * dy <= rad * rad) {
           o.used = true; orbBufferTimer = 0; jumpBufferTimer = 0;
-          player.vy = ORB_VEL; player.onGround = false; player.coyote = 0; player.robotBoost = 0;
-          player.scaleX = 0.82; player.scaleY = 1.24;
-          audio.sfxOrb();
-          spawnParticles(o.x, o.y, 14, ['#fef08a','#38bdf8','#fff'], 5.5, 0.35, 0.14);
+          if (isFlipOrb) {
+            player.gravDir = -player.gravDir;
+            player.vy = -player.gravDir * (player.mode === 'ball' ? 4.4 : 6.4) * gSqrt;
+            player.onGround = false; player.onSurface = false; player.coyote = 0; player.robotBoost = 0;
+            player.scaleX = 1.24; player.scaleY = 0.78;
+            audio.sfxFlip();
+            updateModeHud(player.mode);
+            spawnParticles(o.x, o.y, 16, ['#22d3ee','#e879f9','#fff'], 6.2, 0.36, 0.15);
+          } else {
+            player.vy = ORB_VEL * gSqrt * player.gravDir;
+            player.onGround = false; player.onSurface = false; player.coyote = 0; player.robotBoost = 0;
+            player.scaleX = 0.82; player.scaleY = 1.24;
+            audio.sfxOrb();
+            spawnParticles(o.x, o.y, 14, ['#fef08a','#38bdf8','#fff'], 5.5, 0.35, 0.14);
+          }
           orbTriggered = true;
           break;
         }
       }
     }
 
-    // ---- 7-MODE PHYSICS ----
+    // ---- 7-MODE + CUSTOM GRAVITY PHYSICS ----
     if (player.mode === 'cube') {
       if (player.onGround) player.coyote = COYOTE_TIME;
       else player.coyote = Math.max(0, player.coyote - dt);
 
       if (!orbTriggered && (holdJump || jumpBufferTimer > 0) && player.coyote > 0) {
-        player.vy = JUMP_VEL; player.onGround = false; player.coyote = 0; jumpBufferTimer = 0;
+        player.vy = JUMP_VEL * gSqrt * player.gravDir;
+        player.onGround = false; player.onSurface = false; player.coyote = 0; jumpBufferTimer = 0;
         player.scaleX = 0.8; player.scaleY = 1.24;
         audio.sfxJump();
-        spawnParticles(player.x + 0.35, player.y + 0.05, 6, ['#fff', currentSkin().particleColors[0]], 3.2, 0.25, 0.12);
+        spawnParticles(player.x + 0.35, player.y + (player.gravDir === 1 ? 0.05 : 0.88), 6, ['#fff', currentSkin().particleColors[0]], 3.2, 0.25, 0.12);
       }
-      player.vy -= GRAVITY * dt;
+      player.vy -= GRAVITY * gScale * player.gravDir * dt;
       player.y += player.vy * dt;
       if (player.y <= 0) {
-        if (!player.onGround && player.vy < -6) { player.scaleX = 1.22; player.scaleY = 0.8; }
-        player.y = 0; player.vy = 0; player.onGround = true;
-      } else player.onGround = false;
+        if (!player.onGround && player.gravDir === 1 && player.vy < -6) { player.scaleX = 1.22; player.scaleY = 0.8; }
+        player.y = 0; player.vy = Math.max(0, player.vy);
+        player.onGround = (player.gravDir === 1);
+      } else if (player.gravDir === -1 && player.y + 0.92 >= CEIL_Y) {
+        if (!player.onGround && player.vy > 6) { player.scaleX = 1.22; player.scaleY = 0.8; }
+        player.y = CEIL_Y - 0.92; player.vy = Math.min(0, player.vy);
+        player.onGround = true;
+      } else {
+        player.onGround = false;
+      }
+      player.onSurface = player.onGround;
 
-      if (!player.onGround) player.rot += dt * 6.4;
+      if (!player.onGround) player.rot += dt * 6.4 * player.gravDir;
       else player.rot += (Math.round(player.rot / (Math.PI / 2)) * (Math.PI / 2) - player.rot) * Math.min(1, dt * 24);
 
     } else if (player.mode === 'robot') {
@@ -2468,28 +3259,36 @@
       else player.coyote = Math.max(0, player.coyote - dt);
 
       if (!orbTriggered && (holdJump || jumpBufferTimer > 0) && player.coyote > 0) {
-        player.vy = ROBOT_JUMP_VEL; player.robotBoost = ROBOT_BOOST_MAX;
-        player.onGround = false; player.coyote = 0; jumpBufferTimer = 0;
+        player.vy = ROBOT_JUMP_VEL * gSqrt * player.gravDir; player.robotBoost = ROBOT_BOOST_MAX;
+        player.onGround = false; player.onSurface = false; player.coyote = 0; jumpBufferTimer = 0;
         player.scaleX = 0.82; player.scaleY = 1.24;
         audio.sfxJump();
-        spawnParticles(player.x + 0.4, player.y + 0.05, 7, ['#fde047','#fb923c','#fff'], 3.5, 0.25, 0.12);
+        spawnParticles(player.x + 0.4, player.y + (player.gravDir === 1 ? 0.05 : 0.88), 7, ['#fde047','#fb923c','#fff'], 3.5, 0.25, 0.12);
       }
       if (holdJump && player.robotBoost > 0) {
-        player.vy += ROBOT_BOOST_ACCEL * dt;
+        player.vy += ROBOT_BOOST_ACCEL * gScale * player.gravDir * dt;
         player.robotBoost -= dt;
       } else {
         player.robotBoost = 0;
       }
-      player.vy -= GRAVITY * dt;
+      player.vy -= GRAVITY * gScale * player.gravDir * dt;
       player.y += player.vy * dt;
       if (player.y <= 0) {
-        if (!player.onGround && player.vy < -6) { player.scaleX = 1.2; player.scaleY = 0.82; }
-        player.y = 0; player.vy = 0; player.onGround = true;
-      } else player.onGround = false;
+        if (!player.onGround && player.gravDir === 1 && player.vy < -6) { player.scaleX = 1.2; player.scaleY = 0.82; }
+        player.y = 0; player.vy = Math.max(0, player.vy);
+        player.onGround = (player.gravDir === 1);
+      } else if (player.gravDir === -1 && player.y + 0.92 >= CEIL_Y) {
+        if (!player.onGround && player.vy > 6) { player.scaleX = 1.2; player.scaleY = 0.82; }
+        player.y = CEIL_Y - 0.92; player.vy = Math.min(0, player.vy);
+        player.onGround = true;
+      } else {
+        player.onGround = false;
+      }
+      player.onSurface = player.onGround;
       player.rot += (0 - player.rot) * Math.min(1, dt * 18);
 
     } else if (player.mode === 'fly') {
-      const accel = holdJump ? FLY_UP_ACCEL : FLY_DOWN_ACCEL;
+      const accel = (holdJump ? FLY_UP_ACCEL : FLY_DOWN_ACCEL) * player.gravDir;
       player.vy = Math.max(-FLY_MAX_VY, Math.min(FLY_MAX_VY, player.vy + accel * dt));
       player.y += player.vy * dt;
       if (player.y <= 0) { player.y = 0; player.vy = Math.max(0, player.vy); player.onGround = true; }
@@ -2498,13 +3297,16 @@
       player.rot += (-Math.max(-0.55, Math.min(0.55, player.vy * 0.046)) - player.rot) * Math.min(1, dt * 16);
 
     } else if (player.mode === 'ufo') {
-      if (tappedNow) {
-        player.vy = UFO_HOP_VEL;
+      if (!orbTriggered && tappedNow) {
+        player.vy = UFO_HOP_VEL * gSqrt * player.gravDir;
         player.scaleX = 1.24; player.scaleY = 0.80;
         audio.sfxJump();
-        spawnParticles(player.x + 0.5, player.y + 0.1, 8, ['#f97316','#fef08a','#fff'], 4.2, 0.28, 0.13);
+        spawnParticles(player.x + 0.5, player.y + (player.gravDir === 1 ? 0.1 : 0.82), 8, ['#f97316','#fef08a','#fff'], 4.2, 0.28, 0.13);
       }
-      player.vy = Math.max(UFO_MAX_FALL, player.vy - UFO_GRAVITY * dt);
+      player.vy -= UFO_GRAVITY * gScale * player.gravDir * dt;
+      const maxFall = Math.abs(UFO_MAX_FALL) * gSqrt;
+      if (player.gravDir === 1) player.vy = Math.max(-maxFall, player.vy);
+      else player.vy = Math.min(maxFall, player.vy);
       player.y += player.vy * dt;
       if (player.y <= 0) { player.y = 0; player.vy = Math.max(0, player.vy); player.onGround = true; }
       else if (player.y + 0.92 >= CEIL_Y) { player.y = CEIL_Y - 0.92; player.vy = Math.min(0, player.vy); player.onGround = false; }
@@ -2524,15 +3326,16 @@
       if (player.onSurface) player.coyote = COYOTE_TIME;
       else player.coyote = Math.max(0, player.coyote - dt);
 
-      if ((tappedNow || jumpBufferTimer > 0) && player.coyote > 0) {
+      if (!orbTriggered && (tappedNow || jumpBufferTimer > 0) && player.coyote > 0) {
         player.gravDir = -player.gravDir;
-        player.vy = -player.gravDir * 2.8;
+        player.vy = -player.gravDir * 2.8 * gSqrt;
         player.onSurface = false; player.coyote = 0; jumpBufferTimer = 0;
         player.scaleX = 1.2; player.scaleY = 0.82;
         audio.sfxFlip();
+        updateModeHud(player.mode);
         spawnParticles(player.x + 0.5, player.y + 0.45, 9, ['#a855f7','#e9d5ff','#fff'], 4.5, 0.3, 0.13);
       }
-      player.vy -= BALL_GRAVITY * player.gravDir * dt;
+      player.vy -= BALL_GRAVITY * gScale * player.gravDir * dt;
       player.y += player.vy * dt;
       if (player.y <= 0) {
         player.y = 0; player.vy = Math.max(0, player.vy);
@@ -2548,11 +3351,12 @@
       if (player.onSurface) player.coyote = COYOTE_TIME;
       else player.coyote = Math.max(0, player.coyote - dt);
 
-      if ((tappedNow || jumpBufferTimer > 0) && player.coyote > 0) {
+      if (!orbTriggered && (tappedNow || jumpBufferTimer > 0) && player.coyote > 0) {
         jumpBufferTimer = 0; player.coyote = 0;
         doSpiderTeleport();
+        updateModeHud(player.mode);
       } else {
-        player.vy -= BALL_GRAVITY * player.gravDir * dt;
+        player.vy -= BALL_GRAVITY * gScale * player.gravDir * dt;
         player.y += player.vy * dt;
         if (player.y <= 0) {
           player.y = 0; player.vy = Math.max(0, player.vy);
@@ -2572,19 +3376,38 @@
     trail.push({ x: player.x + 0.5, y: player.y + 0.48, mode: player.mode });
     if (trail.length > (player.mode === 'wave' ? 52 : 26)) trail.shift();
 
-    // ---- Mode Portals ----
+    // ---- Mode, Gravity & Speed Portals ----
     for (const pt of levelObjs.portals) {
       if (pt.used) continue;
       if (player.x + 0.85 >= pt.x && player.x <= pt.x + 0.95) {
         pt.used = true;
-        if (player.mode !== pt.mode) {
+        const meta = PORTAL_META[pt.mode] || MODE_META.cube;
+        if (meta.kind === 'grav') {
+          if (player.gravDir !== meta.gravDir) {
+            player.gravDir = meta.gravDir;
+            player.vy = -meta.gravDir * 5.2 * gSqrt;
+            player.onGround = false; player.onSurface = false; player.coyote = 0; player.robotBoost = 0;
+            player.scaleX = 1.28; player.scaleY = 0.76;
+            audio.sfxFlip();
+            showToast(meta.gravDir === -1 ? 'UPSIDE-DOWN GRAVITY ↑!' : 'NORMAL GRAVITY ↓!', 1.3);
+            updateModeHud(player.mode);
+            spawnParticles(player.x + 0.5, player.y + 0.5, 22, [meta.color, meta.light, '#fff'], 7, 0.45, 0.16);
+          }
+        } else if (meta.kind === 'speed') {
+          player.speedScale = meta.speedScale;
+          audio.setSpeedScale(meta.speedScale);
+          player.scaleX = 1.24; player.scaleY = 0.82;
+          audio.sfxPortal();
+          showToast(`SPEED ${meta.label}!`, 1.2);
+          updateModeHud(player.mode);
+          spawnParticles(player.x + 0.5, player.y + 0.5, 18, [meta.color, meta.light, '#fff'], 7, 0.4, 0.15);
+        } else if (player.mode !== pt.mode) {
           player.mode = pt.mode;
           player.gravDir = 1;
           player.robotBoost = 0;
           player.rot = 0;
           player.scaleX = 1.3; player.scaleY = 0.78;
           audio.sfxPortal();
-          const meta = MODE_META[pt.mode] || MODE_META.cube;
           showToast(`${meta.label} MODE!`, 1.3);
           updateModeHud(pt.mode);
           spawnParticles(player.x + 0.5, player.y + 0.5, 22, [meta.color, meta.light, '#fff'], 7, 0.45, 0.16);
@@ -2592,23 +3415,36 @@
       }
     }
 
-    // ---- Bounce Pads ----
+    // ---- Floor/Ceiling Bounce Pads & Gravity-Flip Pads ----
     for (const pd of levelObjs.pads) {
       if (pd.used) continue;
+      const padY0 = pd.flip ? pd.y - pd.h - 0.28 : pd.y - 0.05;
+      const padY1 = pd.flip ? pd.y + 0.05 : pd.y + pd.h + 0.25;
       if (player.x + 0.88 > pd.x && player.x + 0.12 < pd.x + pd.w &&
-          player.y <= pd.y + pd.h + 0.25 && player.y + 0.9 >= pd.y) {
+          player.y + 0.9 >= padY0 && player.y <= padY1) {
         pd.used = true;
-        player.vy = PAD_VEL; player.onGround = false; player.coyote = 0; player.robotBoost = 0;
-        player.scaleX = 0.75; player.scaleY = 1.32;
-        audio.sfxPad();
-        spawnParticles(pd.x + 0.5, pd.y + 0.25, 16, ['#f472b6','#fef08a','#fff'], 6.5, 0.4, 0.14);
+        player.onGround = false; player.onSurface = false; player.coyote = 0; player.robotBoost = 0;
+        if (pd.kind === 'flip') {
+          player.gravDir = pd.flip ? 1 : -1;
+          player.vy = (pd.flip ? -10.5 : 10.5) * gSqrt;
+          player.scaleX = 1.26; player.scaleY = 0.76;
+          audio.sfxFlip();
+          updateModeHud(player.mode);
+          spawnParticles(pd.x + 0.5, pd.flip ? pd.y - 0.2 : pd.y + 0.25, 18, ['#22d3ee','#fef08a','#fff'], 6.5, 0.4, 0.15);
+        } else {
+          const dir = pd.flip ? -1 : 1;
+          player.vy = dir * PAD_VEL * (pd.flip ? 0.86 : 1.0) * gSqrt;
+          player.scaleX = 0.75; player.scaleY = 1.32;
+          audio.sfxPad();
+          spawnParticles(pd.x + 0.5, pd.flip ? pd.y - 0.2 : pd.y + 0.25, 16, ['#f472b6','#fef08a','#fff'], 6.5, 0.4, 0.14);
+        }
       }
     }
 
-    // ---- Solid Blocks Collision ----
+    // ---- Solid Blocks & Bouncy Pinball Bumper Blocks Collision ----
     const px0 = player.x + 0.12, px1 = player.x + 0.88;
     const py0 = player.y, py1 = player.y + 0.88;
-    const isAerialGlide = (player.mode === 'fly' || player.mode === 'ufo' || player.mode === 'wave' || player.mode === 'ball' || player.mode === 'spider');
+    const isAerialGlide = (player.mode === 'fly' || player.mode === 'ufo' || player.mode === 'wave' || player.mode === 'ball' || player.mode === 'spider' || player.gravDir === -1);
 
     for (const bl of levelObjs.blocks) {
       if (px1 <= bl.x || px0 >= bl.x + bl.w) continue;
@@ -2616,18 +3452,36 @@
 
       // Landing on top of block
       if (player.vy <= 0 && player.prevY >= top - 0.36 && py0 <= top && py0 >= bot) {
+        if (bl.style === 'bumper') {
+          player.y = top;
+          player.vy = 16.5 * gSqrt;
+          player.onGround = false; player.onSurface = false; player.coyote = 0;
+          player.scaleX = 0.78; player.scaleY = 1.28;
+          audio.sfxPad();
+          spawnParticles(player.x + 0.5, top + 0.1, 14, ['#f472b6','#facc15','#38bdf8','#fff'], 6.0, 0.35, 0.14);
+          continue;
+        }
         if ((player.mode === 'cube' || player.mode === 'robot') && !player.onGround && player.vy < -6) {
           player.scaleX = 1.2; player.scaleY = 0.82;
         }
-        player.y = top; player.vy = 0; player.onGround = true;
-        if (player.gravDir === 1) player.onSurface = true;
+        player.y = top; player.vy = 0;
+        if (player.gravDir === 1) { player.onGround = true; player.onSurface = true; }
         continue;
       }
 
-      // Riding underside of block (Ball / Spider / Aerial modes!)
+      // Riding / bouncing underside of block
       if (isAerialGlide && player.vy >= 0 && player.prevY + 0.88 <= bot + 0.36 && py1 >= bot && py0 < bot) {
+        if (bl.style === 'bumper') {
+          player.y = bot - 0.9;
+          player.vy = -16.5 * gSqrt;
+          player.onGround = false; player.onSurface = false; player.coyote = 0;
+          player.scaleX = 0.78; player.scaleY = 1.28;
+          audio.sfxPad();
+          spawnParticles(player.x + 0.5, bot - 0.1, 14, ['#f472b6','#facc15','#38bdf8','#fff'], 6.0, 0.35, 0.14);
+          continue;
+        }
         player.y = bot - 0.9; player.vy = 0;
-        if (player.gravDir === -1) player.onSurface = true;
+        if (player.gravDir === -1) { player.onGround = true; player.onSurface = true; }
         continue;
       }
 
@@ -2668,7 +3522,7 @@
   }
 
   // =========================================================================
-  // 10 COMPLETELY UNIQUE WORLD RENDERERS (Custom Grounds, Blocks & Hazards!)
+  // 15 COMPLETELY UNIQUE WORLD RENDERERS (Custom Grounds, Blocks & Hazards!)
   // =========================================================================
   function worldToScreenX(wx, camX) { return (wx - camX) * tileSize; }
   function worldToScreenY(wy) { return groundYpx - wy * tileSize; }
@@ -2679,6 +3533,114 @@
     const gEnd = gStart + Math.ceil(viewW / tileSize) + 3;
     const groundTopH = tileSize * 0.42;
     const groundH = Math.max(10, viewH - groundYpx);
+
+    if (b === 'moon_space') {
+      // Stage 11: Cratered Lunar Regolith Floor with Glowing Star-Dust!
+      const mg = ctx.createLinearGradient(0, groundYpx, 0, viewH);
+      mg.addColorStop(0, '#94a3b8'); mg.addColorStop(0.35, '#475569'); mg.addColorStop(1, '#0f172a');
+      ctx.fillStyle = mg; ctx.fillRect(0, groundYpx, viewW, groundH);
+      ctx.fillStyle = '#e2e8f0'; ctx.fillRect(0, groundYpx, viewW, groundTopH * 0.72);
+      for (let tx = gStart; tx <= gEnd; tx++) {
+        const sx = worldToScreenX(tx, camX);
+        if (Math.abs(tx) % 2 === 0) {
+          ctx.fillStyle = '#334155';
+          ctx.beginPath(); ctx.ellipse(sx + tileSize*0.5, groundYpx + groundTopH + tileSize*0.55, tileSize*0.38, tileSize*0.18, 0, 0, Math.PI*2); ctx.fill();
+          ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.5; ctx.stroke();
+        }
+        if (Math.abs(tx) % 4 === 1) {
+          ctx.fillStyle = '#38bdf8'; ctx.globalAlpha = 0.55 + beatBump * 0.45;
+          ctx.beginPath(); ctx.arc(sx + tileSize*0.5, groundYpx + groundTopH + tileSize*1.2, tileSize*0.14, 0, Math.PI*2); ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+      }
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, groundYpx - 2, viewW, 4);
+      return;
+    }
+
+    if (b === 'pinball') {
+      // Stage 12: Glossy Arcade Pinball Playfield Floor with Lit Multiplier Lanes!
+      const pg = ctx.createLinearGradient(0, groundYpx, 0, viewH);
+      pg.addColorStop(0, '#1e3a8a'); pg.addColorStop(1, '#020617');
+      ctx.fillStyle = pg; ctx.fillRect(0, groundYpx, viewW, groundH);
+      ctx.fillStyle = '#facc15'; ctx.fillRect(0, groundYpx, viewW, groundTopH * 0.65);
+      for (let tx = gStart; tx <= gEnd; tx++) {
+        const sx = worldToScreenX(tx, camX);
+        // Chrome lane dividers
+        ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(sx, groundYpx + groundTopH); ctx.lineTo(sx, viewH); ctx.stroke();
+        // Flashing arcade bonus chevron lights
+        const lit = ((Math.abs(tx) + Math.floor(nowSec * 6)) % 3 === 0);
+        ctx.fillStyle = lit ? '#f472b6' : '#38bdf8';
+        ctx.globalAlpha = lit ? 0.92 : 0.32;
+        ctx.beginPath();
+        ctx.moveTo(sx + tileSize*0.25, groundYpx + groundTopH + tileSize*0.75);
+        ctx.lineTo(sx + tileSize*0.5, groundYpx + groundTopH + tileSize*0.35);
+        ctx.lineTo(sx + tileSize*0.75, groundYpx + groundTopH + tileSize*0.75);
+        ctx.closePath(); ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      ctx.fillStyle = '#020617'; ctx.fillRect(0, groundYpx - 2, viewW, 4);
+      return;
+    }
+
+    if (b === 'gravity_reef') {
+      // Stage 13: Bioluminescent Teal & Violet Tidepool Coral Floor!
+      const rg = ctx.createLinearGradient(0, groundYpx, 0, viewH);
+      rg.addColorStop(0, '#0f766e'); rg.addColorStop(0.5, '#3b0764'); rg.addColorStop(1, '#020617');
+      ctx.fillStyle = rg; ctx.fillRect(0, groundYpx, viewW, groundH);
+      ctx.fillStyle = '#2dd4bf'; ctx.fillRect(0, groundYpx, viewW, groundTopH * 0.72);
+      for (let tx = gStart; tx <= gEnd; tx++) {
+        const sx = worldToScreenX(tx, camX);
+        ctx.strokeStyle = 'rgba(167,139,250,0.42)'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(sx + tileSize*0.5, groundYpx + groundTopH + tileSize*0.65, tileSize*0.38, 0, Math.PI*2); ctx.stroke();
+        if (Math.abs(tx) % 3 === 0) {
+          ctx.fillStyle = '#5eead4'; ctx.globalAlpha = 0.55 + beatBump * 0.45;
+          ctx.beginPath(); ctx.arc(sx + tileSize*0.5, groundYpx + groundTopH + tileSize*0.65, tileSize*0.14, 0, Math.PI*2); ctx.fill();
+          ctx.globalAlpha = 1;
+        }
+      }
+      ctx.fillStyle = '#022c22'; ctx.fillRect(0, groundYpx - 2, viewW, 4);
+      return;
+    }
+
+    if (b === 'jellyfish_jam') {
+      // Stage 14: Neon Disco Bikini-Bottom Dance Floor!
+      ctx.fillStyle = '#ca8a04'; ctx.fillRect(0, groundYpx, viewW, groundH);
+      const cols = ['#ec4899', '#38bdf8', '#facc15', '#a855f7'];
+      const groundRows = Math.max(3, Math.ceil((viewH - (groundYpx + groundTopH)) / tileSize) + 1);
+      for (let tx = gStart; tx <= gEnd; tx++) {
+        const sx = Math.floor(worldToScreenX(tx, camX));
+        const tw = Math.ceil(tileSize) + 1;
+        for (let row = 0; row < groundRows; row++) {
+          const ci = (Math.abs(tx + row) + Math.floor(nowSec * 3.5)) % cols.length;
+          ctx.fillStyle = cols[ci]; ctx.globalAlpha = 0.72 + beatBump * 0.25;
+          ctx.fillRect(sx + 2, groundYpx + groundTopH + row * tileSize + 2, tw - 4, tileSize - 4);
+        }
+      }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#f472b6'; ctx.fillRect(0, groundYpx, viewW, groundTopH);
+      ctx.fillStyle = '#4a044e'; ctx.fillRect(0, groundYpx - 2, viewW, 4);
+      return;
+    }
+
+    if (b === 'magnet_lab') {
+      // Stage 15: Magnetized Steel Grid with Red N / Blue S Polarity Coils!
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, groundYpx, viewW, groundH);
+      for (let tx = gStart; tx <= gEnd; tx++) {
+        const sx = worldToScreenX(tx, camX);
+        const isNorth = Math.abs(tx) % 2 === 0;
+        ctx.fillStyle = isNorth ? '#ef4444' : '#38bdf8';
+        ctx.fillRect(sx, groundYpx, tileSize + 1, groundTopH * 0.65);
+        ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
+        ctx.strokeRect(sx, groundYpx + groundTopH, tileSize, tileSize);
+        ctx.fillStyle = isNorth ? 'rgba(239,68,68,0.45)' : 'rgba(56,189,248,0.45)';
+        ctx.globalAlpha = 0.55 + beatBump * 0.45;
+        ctx.fillRect(sx + tileSize*0.2, groundYpx + groundTopH + tileSize*0.35, tileSize*0.6, tileSize*0.28);
+        ctx.globalAlpha = 1;
+      }
+      ctx.fillStyle = '#020617'; ctx.fillRect(0, groundYpx - 2, viewW, 4);
+      return;
+    }
 
     if (b === 'hamster_arcade') {
       // 3D Synthwave Perspective Neon Grid Floor!
@@ -2857,7 +3819,98 @@
   function drawStageBlock(st, bl, bx, by, bw, bh, nowSec) {
     const p = st.palette, b = st.biome;
 
-    if (b === 'meadow') {
+    // Special Glowing Neon Pinball Bumper Block (works in any stage!)
+    if (bl.style === 'bumper') {
+      const pulse = 0.72 + Math.sin(nowSec * 12 + bl.x) * 0.25;
+      const bg = ctx.createLinearGradient(bx, by, bx, by + bh);
+      bg.addColorStop(0, '#f472b6'); bg.addColorStop(0.5, '#db2777'); bg.addColorStop(1, '#701a75');
+      ctx.fillStyle = bg;
+      roundRectPath(ctx, bx, by, bw, bh, 12); ctx.fill();
+      // Pulsing top & bottom spring bumper strips
+      ctx.fillStyle = `rgba(254, 240, 138, ${pulse})`;
+      roundRectPath(ctx, bx + 4, by + 2, bw - 8, 7, 4); ctx.fill();
+      roundRectPath(ctx, bx + 4, by + bh - 9, bw - 8, 7, 4); ctx.fill();
+      // Bouncy chevron emblem
+      const cx = bx + bw * 0.5, cy = by + bh * 0.52;
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(cx - 12, cy + 4); ctx.lineTo(cx, cy - 6); ctx.lineTo(cx + 12, cy + 4);
+      ctx.stroke();
+      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3;
+      roundRectPath(ctx, bx, by, bw, bh, 12); ctx.stroke();
+      return;
+    }
+
+    if (b === 'moon_space') {
+      // Stage 11: Cratered Swiss-Cheese Moon-Rock Blocks!
+      ctx.fillStyle = '#fde047';
+      roundRectPath(ctx, bx, by, bw, bh, 9); ctx.fill();
+      ctx.fillStyle = '#fef9c3';
+      roundRectPath(ctx, bx + 2, by + 2, bw - 4, Math.min(bh*0.26, tileSize*0.22), 6); ctx.fill();
+      ctx.fillStyle = '#ca8a04';
+      const cols = Math.max(1, Math.floor(bl.w));
+      for (let i = 0; i < cols; i++) {
+        ctx.beginPath(); ctx.arc(bx + (i + 0.35)*tileSize, by + bh*0.52, tileSize*0.14, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(bx + (i + 0.72)*tileSize, by + bh*0.74, tileSize*0.09, 0, Math.PI*2); ctx.fill();
+      }
+      ctx.strokeStyle = '#713f12'; ctx.lineWidth = 3;
+      roundRectPath(ctx, bx, by, bw, bh, 9); ctx.stroke();
+
+    } else if (b === 'pinball') {
+      // Stage 12: Glossy Chrome & Gold Arcade Pinball Flipper Rails!
+      const cg = ctx.createLinearGradient(bx, by, bx, by + bh);
+      cg.addColorStop(0, '#f8fafc'); cg.addColorStop(0.5, '#cbd5e1'); cg.addColorStop(1, '#64748b');
+      ctx.fillStyle = cg;
+      roundRectPath(ctx, bx, by, bw, bh, 10); ctx.fill();
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(bx + 4, by + 3, bw - 8, 6);
+      ctx.fillStyle = '#ef4444';
+      for (let rx = bx + tileSize*0.6; rx < bx + bw - 8; rx += tileSize*1.5) {
+        ctx.beginPath(); ctx.arc(rx, by + bh*0.58, 5, 0, Math.PI*2); ctx.fill();
+      }
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3;
+      roundRectPath(ctx, bx, by, bw, bh, 10); ctx.stroke();
+
+    } else if (b === 'gravity_reef') {
+      // Stage 13: Iridescent Pearl-Shell & Violet Crystal Blocks!
+      const rg = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+      rg.addColorStop(0, '#5eead4'); rg.addColorStop(0.5, '#a78bfa'); rg.addColorStop(1, '#6d28d9');
+      ctx.fillStyle = rg;
+      roundRectPath(ctx, bx, by, bw, bh, 10); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.34)';
+      ctx.fillRect(bx + 6, by + 4, Math.max(4, bw - 12), 6);
+      ctx.strokeStyle = '#2e1065'; ctx.lineWidth = 3;
+      roundRectPath(ctx, bx, by, bw, bh, 10); ctx.stroke();
+
+    } else if (b === 'jellyfish_jam') {
+      // Stage 14: Translucent Neon Pink Jellyfish-Jam Jar Blocks!
+      const jg = ctx.createLinearGradient(bx, by, bx, by + bh);
+      jg.addColorStop(0, '#fbcfe8'); jg.addColorStop(0.45, '#ec4899'); jg.addColorStop(1, '#be185d');
+      ctx.fillStyle = jg;
+      roundRectPath(ctx, bx, by, bw, bh, 10); ctx.fill();
+      // Glossy jelly bubbles inside!
+      ctx.fillStyle = 'rgba(255,255,255,0.38)';
+      const cols = Math.max(1, Math.floor(bl.w));
+      for (let i = 0; i < cols; i++) {
+        ctx.beginPath(); ctx.arc(bx + (i + 0.4)*tileSize, by + bh*0.48, tileSize*0.11, 0, Math.PI*2); ctx.fill();
+      }
+      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
+      roundRectPath(ctx, bx, by, bw, bh, 10); ctx.stroke();
+
+    } else if (b === 'magnet_lab') {
+      // Stage 15: Brushed Titanium Polarity Blocks (Red N Left / Blue S Right)!
+      ctx.fillStyle = '#334155';
+      roundRectPath(ctx, bx, by, bw, bh, 5); ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(bx + 2, by + 2, Math.max(4, bw*0.5 - 2), 7);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(bx + bw*0.5, by + 2, Math.max(4, bw*0.5 - 2), 7);
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+      ctx.strokeRect(bx + 6, by + 12, Math.max(4, bw - 12), Math.max(4, bh - 18));
+      ctx.strokeStyle = '#020617'; ctx.lineWidth = 3;
+      roundRectPath(ctx, bx, by, bw, bh, 5); ctx.stroke();
+
+    } else if (b === 'meadow') {
       // Stage 1: Yellow Porous SpongeBob Sponge Blocks!
       ctx.fillStyle = '#fde047';
       roundRectPath(ctx, bx, by, bw, bh, 6); ctx.fill();
@@ -3017,7 +4070,41 @@
     const tipY = syBase + dir * sh;
     const cx = sx + sw * 0.5;
 
-    if (b === 'meadow') {
+    if (b === 'pinball') {
+      // Stage 12: Glowing Red Pinball Peg / Hazard Cone with Chrome Ring!
+      ctx.beginPath();
+      ctx.moveTo(sx + sw*0.14, syBase); ctx.lineTo(cx, tipY); ctx.lineTo(sx + sw*0.86, syBase); ctx.closePath();
+      ctx.fillStyle = '#ef4444'; ctx.fill();
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(cx, syBase + dir*sh*0.35, sw*0.15, 0, Math.PI*2); ctx.fill();
+
+    } else if (b === 'jellyfish_jam') {
+      // Stage 14: Electric-Zapping Purple Jellyfish Stinger!
+      const jit = Math.sin(nowSec * 28 + sp.x * 5) * sw * 0.08;
+      ctx.fillStyle = '#c084fc'; ctx.strokeStyle = '#3b0764'; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(sx + sw*0.14, syBase);
+      ctx.quadraticCurveTo(cx - sw*0.18 + jit, syBase + dir*sh*0.55, cx + jit*0.6, tipY);
+      ctx.quadraticCurveTo(cx + sw*0.18 + jit, syBase + dir*sh*0.55, sx + sw*0.86, syBase);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(cx + jit*0.6, tipY, sw*0.1, 0, Math.PI*2); ctx.fill();
+
+    } else if (b === 'magnet_lab') {
+      // Stage 15: Crackling Red/Blue Plasma Magnet Arc Spike!
+      const jit = Math.sin(nowSec * 40 + sp.x * 9) * sw * 0.09;
+      ctx.beginPath();
+      ctx.moveTo(sx + sw*0.1, syBase); ctx.lineTo(cx, tipY); ctx.lineTo(cx, syBase); ctx.closePath();
+      ctx.fillStyle = '#ef4444'; ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(cx, syBase); ctx.lineTo(cx, tipY); ctx.lineTo(sx + sw*0.9, syBase); ctx.closePath();
+      ctx.fillStyle = '#38bdf8'; ctx.fill();
+      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(cx, syBase + dir*sh*0.15); ctx.lineTo(cx + jit, syBase + dir*sh*0.55); ctx.lineTo(cx, tipY); ctx.stroke();
+      ctx.strokeStyle = '#020617'; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(sx + sw*0.1, syBase); ctx.lineTo(cx, tipY); ctx.lineTo(sx + sw*0.9, syBase); ctx.closePath(); ctx.stroke();
+
+    } else if (b === 'meadow') {
       // Stage 1: Spiky Pink Bikini-Bottom Sea Urchin!
       const cy = syBase + dir * sh * 0.42;
       ctx.fillStyle = '#db2777'; ctx.strokeStyle = '#4c0519'; ctx.lineWidth = 2;
@@ -3140,7 +4227,116 @@
     }
 
     // Midground Biome Props
-    if (b === 'hamster_wheel' || b === 'hamster_arcade') {
+    if (b === 'moon_space') {
+      // Stage 11: Twinkling Stars, Ringed Pastel Saturn, Glowing Earth & Floating Moon-Hamster!
+      ctx.save();
+      for (let i = 0; i < 36; i++) {
+        const sx = ((i * 137 - camX * 4) % viewW + viewW) % viewW;
+        const sy = (i * 73) % (groundYpx * 0.82);
+        const tw = 0.4 + Math.abs(Math.sin(nowSec * 2.5 + i)) * 0.6;
+        ctx.fillStyle = `rgba(255,255,255,${tw})`;
+        ctx.beginPath(); ctx.arc(sx, sy, 1.4 + (i % 3) * 0.8, 0, Math.PI * 2); ctx.fill();
+      }
+      // Ringed Saturn planet
+      const satX = viewW * 0.24, satY = groundYpx * 0.26, satR = tileSize * 1.15;
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.arc(satX, satY, satR, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = Math.max(4, tileSize * 0.16);
+      ctx.beginPath(); ctx.ellipse(satX, satY, satR * 1.95, satR * 0.44, -0.26, 0, Math.PI * 2); ctx.stroke();
+      // Floating Zero-G Astronaut Hamster bobbing in space!
+      const hx = ((viewW * 0.56 - camX * 6) % (viewW + 120) + (viewW + 120)) % (viewW + 120) - 60;
+      const hy = groundYpx * 0.36 + Math.sin(nowSec * 1.8) * tileSize * 0.5;
+      ctx.strokeStyle = 'rgba(186,230,253,0.75)'; ctx.lineWidth = 3;
+      ctx.fillStyle = 'rgba(186,230,253,0.18)';
+      ctx.beginPath(); ctx.arc(hx, hy, tileSize * 0.72, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      drawCharacterCube(ctx, hx, hy, tileSize * 0.82, 'hamster', Math.sin(nowSec * 1.4) * 0.22, 1, 1, 'cube', nowSec, 0, 1);
+      ctx.restore();
+
+    } else if (b === 'pinball') {
+      // Stage 12: Giant Illuminated Arcade Pinball Table Bumpers & Bonus Rings!
+      const span = tileSize * 10, off = -((camX * 0.2 * tileSize) % span);
+      ctx.save();
+      for (let x = off - span; x <= viewW + span; x += span) {
+        const bx = x + span * 0.5, by = groundYpx * 0.42, br = tileSize * (1.55 + beatBump * 0.16);
+        // Outer flashing halo
+        ctx.fillStyle = 'rgba(250,204,21,0.18)';
+        ctx.beginPath(); ctx.arc(bx, by, br * 1.35, 0, Math.PI * 2); ctx.fill();
+        // Poké-Pinball bumper circle
+        ctx.fillStyle = 'rgba(239,68,68,0.45)';
+        ctx.beginPath(); ctx.arc(bx, by, br, Math.PI, 0); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(248,250,252,0.35)';
+        ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#facc15'; ctx.font = `900 ${Math.round(tileSize*0.55)}px "Trebuchet MS", sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('2×', bx, by);
+      }
+      ctx.restore();
+
+    } else if (b === 'gravity_reef') {
+      // Stage 13: Rotating Bioluminescent Whirlpool Gravity Vortex Rings!
+      const span = tileSize * 10.5, off = -((camX * 0.18 * tileSize) % span);
+      ctx.save();
+      for (let x = off - span; x <= viewW + span; x += span) {
+        const vx = x + span * 0.5, vy = groundYpx * 0.46;
+        ctx.save(); ctx.translate(vx, vy); ctx.rotate(nowSec * 0.7);
+        for (let r = 1; r <= 3; r++) {
+          ctx.strokeStyle = r % 2 ? 'rgba(94,234,212,0.38)' : 'rgba(196,181,253,0.38)';
+          ctx.lineWidth = 3.5; ctx.setLineDash([16, 10]);
+          ctx.beginPath(); ctx.arc(0, 0, tileSize * (0.85 * r + beatBump * 0.12), 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+      ctx.restore();
+
+    } else if (b === 'jellyfish_jam') {
+      // Stage 14: Sweeping Neon Disco Spotlights & Floating Pink Jellyfish!
+      ctx.save();
+      for (let i = 0; i < 4; i++) {
+        const lx = viewW * (0.15 + i * 0.24);
+        const swing = Math.sin(nowSec * 2.4 + i * 1.4) * viewW * 0.14;
+        ctx.fillStyle = i % 2 ? 'rgba(244,114,182,0.13)' : 'rgba(56,189,248,0.13)';
+        ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx + swing - tileSize*1.8, groundYpx); ctx.lineTo(lx + swing + tileSize*1.8, groundYpx); ctx.closePath(); ctx.fill();
+      }
+      const span = tileSize * 8.5, off = -((camX * 0.22 * tileSize) % span);
+      for (let x = off - span; x <= viewW + span; x += span) {
+        const jx = x + span * 0.5, jy = groundYpx * 0.35 + Math.sin(nowSec * 3.2 + x) * tileSize * 0.55;
+        const jr = tileSize * (0.72 + beatBump * 0.12);
+        ctx.fillStyle = 'rgba(244,114,182,0.58)';
+        ctx.beginPath(); ctx.arc(jx, jy, jr, Math.PI, 0); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.4;
+        for (let t = -2; t <= 2; t++) {
+          ctx.beginPath(); ctx.moveTo(jx + t*jr*0.32, jy);
+          ctx.quadraticCurveTo(jx + t*jr*0.32 + Math.sin(nowSec*6 + t)*7, jy + jr*0.8, jx + t*jr*0.32, jy + jr*1.5);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+    } else if (b === 'magnet_lab') {
+      // Stage 15: Giant Glowing Red N / Blue S Horseshoe Magnets & Field Lines!
+      const span = tileSize * 11, off = -((camX * 0.2 * tileSize) % span);
+      ctx.save();
+      for (let x = off - span; x <= viewW + span; x += span) {
+        const mx = x + span * 0.5, my = groundYpx * 0.44, mr = tileSize * 1.4;
+        // Pulsing curved magnetic field lines
+        ctx.strokeStyle = `rgba(56,189,248,${0.25 + beatBump*0.3})`; ctx.lineWidth = 2; ctx.setLineDash([8, 6]);
+        for (let k = 1; k <= 3; k++) {
+          ctx.beginPath(); ctx.ellipse(mx, my, mr * (0.9 + k*0.42), mr * (0.65 + k*0.32), 0, 0, Math.PI * 2); ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        // Giant U-Magnet silhouette
+        ctx.lineWidth = Math.max(10, tileSize * 0.38); ctx.lineCap = 'butt';
+        ctx.strokeStyle = 'rgba(239,68,68,0.55)';
+        ctx.beginPath(); ctx.arc(mx, my, mr * 0.72, Math.PI, Math.PI * 1.5); ctx.stroke();
+        ctx.strokeStyle = 'rgba(56,189,248,0.55)';
+        ctx.beginPath(); ctx.arc(mx, my, mr * 0.72, Math.PI * 1.5, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+
+    } else if (b === 'hamster_wheel' || b === 'hamster_arcade') {
       const span = tileSize * 9.5, off = -((camX * 0.22 * tileSize) % span);
       for (let x = off - span; x <= viewW + span; x += span) {
         const cx = x + span*0.5, r = tileSize*(2.5 + beatBump*0.14), cy = groundYpx - r*0.85;
@@ -3200,7 +4396,7 @@
     const farSpan = tileSize * 7, farOff = -((camX * 0.16 * tileSize) % farSpan);
     ctx.fillStyle = p.hillFar; ctx.beginPath(); ctx.moveTo(0, groundYpx);
     for (let x = farOff - farSpan; x <= viewW + farSpan; x += farSpan) {
-      if (b === 'electric' || b === 'hamster_arcade') {
+      if (b === 'electric' || b === 'hamster_arcade' || b === 'magnet_lab') {
         const eqH = 2.2 + ((Math.abs(Math.round(x))%3)*0.7) + beatBump*0.55;
         ctx.lineTo(x+farSpan*0.1, groundYpx-tileSize*1.6); ctx.lineTo(x+farSpan*0.28, groundYpx-tileSize*eqH); ctx.lineTo(x+farSpan*0.55, groundYpx-tileSize*eqH);
         ctx.lineTo(x+farSpan*0.6, groundYpx-tileSize*1.3); ctx.lineTo(x+farSpan*0.85, groundYpx-tileSize*2.4); ctx.lineTo(x+farSpan, groundYpx-tileSize*0.8);
@@ -3215,7 +4411,7 @@
     const nearSpan = tileSize * 5.2, nearOff = -((camX * 0.32 * tileSize) % nearSpan);
     ctx.fillStyle = p.hillNear; ctx.beginPath(); ctx.moveTo(0, groundYpx);
     for (let x = nearOff - nearSpan; x <= viewW + nearSpan; x += nearSpan) {
-      if (b === 'electric' || b === 'hamster_arcade') {
+      if (b === 'electric' || b === 'hamster_arcade' || b === 'magnet_lab') {
         ctx.lineTo(x+nearSpan*0.2, groundYpx-tileSize*1.5); ctx.lineTo(x+nearSpan*0.45, groundYpx-tileSize*1.5); ctx.lineTo(x+nearSpan*0.5, groundYpx-tileSize*(2.4+beatBump*0.3));
         ctx.lineTo(x+nearSpan*0.62, groundYpx-tileSize*1.1); ctx.lineTo(x+nearSpan, groundYpx-tileSize*0.4);
       } else if (b === 'ember') {
@@ -3226,35 +4422,37 @@
     }
     ctx.lineTo(viewW, groundYpx); ctx.closePath(); ctx.fill();
 
-    // Stage 1 Foreground Cameo: Patrick's Rock, SpongeBob's Pineapple House & Waving SpongeBob + Patrick!
-    if (b === 'meadow') {
+    // Stage 1 & Stage 14 Foreground Cameo: SpongeBob & Patrick cheering / dancing!
+    if (b === 'meadow' || b === 'jellyfish_jam') {
       const span = tileSize * 15, off = -((camX * 0.36 * tileSize) % span);
       ctx.save(); ctx.globalAlpha = 0.93;
       for (let x = off - span; x <= viewW + span; x += span) {
         const rx = x + span*0.22, rr = tileSize*1.45;
-        ctx.fillStyle = '#78350f'; ctx.strokeStyle = '#451a03'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(rx, groundYpx, rr, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(rx, groundYpx-rr); ctx.lineTo(rx, groundYpx-rr-tileSize*0.58); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(rx-tileSize*0.32, groundYpx-rr-tileSize*0.42); ctx.lineTo(rx+tileSize*0.32, groundYpx-rr-tileSize*0.42); ctx.stroke();
-
+        if (b === 'meadow') {
+          ctx.fillStyle = '#78350f'; ctx.strokeStyle = '#451a03'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(rx, groundYpx, rr, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(rx, groundYpx-rr); ctx.lineTo(rx, groundYpx-rr-tileSize*0.58); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(rx-tileSize*0.32, groundYpx-rr-tileSize*0.42); ctx.lineTo(rx+tileSize*0.32, groundYpx-rr-tileSize*0.42); ctx.stroke();
+        }
         const px = x + span*0.68, pw = tileSize*2.0, ph = tileSize*2.9;
-        ctx.fillStyle = '#16a34a'; ctx.strokeStyle = '#14532d'; ctx.lineWidth = 2.5;
-        [-0.72,-0.34,0,0.34,0.72].forEach(ang => {
-          ctx.save(); ctx.translate(px, groundYpx-ph+tileSize*0.16); ctx.rotate(ang);
-          ctx.beginPath(); ctx.moveTo(-tileSize*0.22,0); ctx.lineTo(0,-tileSize*1.05); ctx.lineTo(tileSize*0.22,0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
-        });
-        ctx.fillStyle = '#f59e0b'; ctx.strokeStyle = '#92400e'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.ellipse(px, groundYpx-ph*0.45, pw*0.52, ph*0.56, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(px+pw*0.16, groundYpx-ph*0.6, tileSize*0.3, 0, Math.PI*2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#94a3b8'; ctx.strokeStyle = '#334155';
-        ctx.beginPath(); ctx.arc(px, groundYpx-tileSize*0.42, tileSize*0.38, Math.PI, 0); ctx.lineTo(px+tileSize*0.38, groundYpx); ctx.lineTo(px-tileSize*0.38, groundYpx); ctx.closePath(); ctx.fill(); ctx.stroke();
-
-        const bounceP = Math.abs(Math.sin(nowSec*6.2 + 0.8))*tileSize*0.35;
-        const bounceS = Math.abs(Math.sin(nowSec*6.2))*tileSize*0.38;
-        drawCharacterCube(ctx, rx+rr+tileSize*0.55, groundYpx-tileSize*0.52-bounceP, tileSize*0.92, 'patrick', Math.sin(nowSec*6)*0.11, 1, 1, 'cube', nowSec, 0, 1);
-        drawCharacterCube(ctx, px-pw*0.56-tileSize*0.45, groundYpx-tileSize*0.52-bounceS, tileSize*0.92, 'spongebob', -Math.sin(nowSec*6)*0.11, 1, 1, 'cube', nowSec, 0, 1);
+        if (b === 'meadow') {
+          ctx.fillStyle = '#16a34a'; ctx.strokeStyle = '#14532d'; ctx.lineWidth = 2.5;
+          [-0.72,-0.34,0,0.34,0.72].forEach(ang => {
+            ctx.save(); ctx.translate(px, groundYpx-ph+tileSize*0.16); ctx.rotate(ang);
+            ctx.beginPath(); ctx.moveTo(-tileSize*0.22,0); ctx.lineTo(0,-tileSize*1.05); ctx.lineTo(tileSize*0.22,0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+          });
+          ctx.fillStyle = '#f59e0b'; ctx.strokeStyle = '#92400e'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.ellipse(px, groundYpx-ph*0.45, pw*0.52, ph*0.56, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(px+pw*0.16, groundYpx-ph*0.6, tileSize*0.3, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#94a3b8'; ctx.strokeStyle = '#334155';
+          ctx.beginPath(); ctx.arc(px, groundYpx-tileSize*0.42, tileSize*0.38, Math.PI, 0); ctx.lineTo(px+tileSize*0.38, groundYpx); ctx.lineTo(px-tileSize*0.38, groundYpx); ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+        const bounceP = Math.abs(Math.sin(nowSec*(b === 'jellyfish_jam' ? 8.5 : 6.2) + 0.8))*tileSize*(b === 'jellyfish_jam' ? 0.55 : 0.35);
+        const bounceS = Math.abs(Math.sin(nowSec*(b === 'jellyfish_jam' ? 8.5 : 6.2)))*tileSize*(b === 'jellyfish_jam' ? 0.6 : 0.38);
+        drawCharacterCube(ctx, rx+rr+tileSize*0.55, groundYpx-tileSize*0.52-bounceP, tileSize*0.92, 'patrick', Math.sin(nowSec*7)*0.14, 1, 1, 'cube', nowSec, 0, 1);
+        drawCharacterCube(ctx, px-pw*0.56-tileSize*0.45, groundYpx-tileSize*0.52-bounceS, tileSize*0.92, 'spongebob', -Math.sin(nowSec*7)*0.14, 1, 1, 'cube', nowSec, 0, 1);
       }
       ctx.restore();
     }
@@ -3262,25 +4460,25 @@
     // Ambient Biome Particles
     ctx.save();
     for (let i = 0; i < 18; i++) {
-      const isRising = b === 'axolotl_lagoon' || b === 'coral_abyss' || b === 'ember' || b === 'ghost_tower';
+      const isRising = b === 'axolotl_lagoon' || b === 'coral_abyss' || b === 'gravity_reef' || b === 'ember' || b === 'ghost_tower';
       const px = ((i*173 - camX*18 + nowSec*(b === 'sakura_shrine' ? -36 : -18)) % (viewW+40) + (viewW+40)) % (viewW+40) - 20;
       const py = ((i*97 + (isRising ? -nowSec*38 : (b === 'sakura_shrine' ? nowSec*32 : Math.sin(nowSec*2+i)*18))) % groundYpx + groundYpx) % groundYpx;
-      if (b === 'axolotl_lagoon' || b === 'coral_abyss') {
-        ctx.strokeStyle = 'rgba(255,255,255,0.58)'; ctx.lineWidth = 1.6;
+      if (b === 'axolotl_lagoon' || b === 'coral_abyss' || b === 'gravity_reef') {
+        ctx.strokeStyle = b === 'gravity_reef' ? 'rgba(94,234,212,0.68)' : 'rgba(255,255,255,0.58)'; ctx.lineWidth = 1.6;
         ctx.beginPath(); ctx.arc(px, py, 3.2 + (i%4)*1.5, 0, Math.PI*2); ctx.stroke();
       } else if (b === 'sakura_shrine') {
         ctx.fillStyle = 'rgba(255,228,230,0.85)'; ctx.beginPath(); ctx.ellipse(px, py, 5, 2.8, nowSec*2+i, 0, Math.PI*2); ctx.fill();
       } else {
-        ctx.fillStyle = b === 'ghost_tower' ? 'rgba(94,234,212,0.75)' : b === 'ember' ? 'rgba(251,146,60,0.85)' : b === 'hamster_arcade' ? (i%2 ? 'rgba(56,189,248,0.75)' : 'rgba(244,114,182,0.75)') : 'rgba(255,255,255,0.62)';
+        ctx.fillStyle = b === 'ghost_tower' ? 'rgba(94,234,212,0.75)' : b === 'ember' ? 'rgba(251,146,60,0.85)' : (b === 'hamster_arcade' || b === 'jellyfish_jam' || b === 'pinball') ? (i%2 ? 'rgba(56,189,248,0.78)' : 'rgba(244,114,182,0.78)') : b === 'magnet_lab' ? (i%2 ? 'rgba(239,68,68,0.78)' : 'rgba(56,189,248,0.78)') : 'rgba(255,255,255,0.62)';
         ctx.beginPath(); ctx.arc(px, py, 2.8 + (i%2), 0, Math.PI*2); ctx.fill();
       }
     }
     ctx.restore();
 
-    // Ceiling Barrier (shown in Wing, UFO, Wave, Ball, Spider!)
-    if (player && player.mode !== 'cube' && player.mode !== 'robot') {
+    // Ceiling Barrier (shown in Wing, UFO, Wave, Ball, Spider, OR any Upside-Down Gravity mode!)
+    if (player && ((player.mode !== 'cube' && player.mode !== 'robot') || player.gravDir === -1)) {
       const ceilYpx = worldToScreenY(CEIL_Y);
-      const mColor = (MODE_META[player.mode] || MODE_META.fly).color;
+      const mColor = player.gravDir === -1 ? '#22d3ee' : (MODE_META[player.mode] || MODE_META.fly).color;
       ctx.fillStyle = 'rgba(15, 23, 42, 0.56)';
       ctx.fillRect(0, 0, viewW, ceilYpx);
       ctx.fillStyle = mColor;
@@ -3318,30 +4516,59 @@
       drawStageSpike(st, sp, worldToScreenX(sp.x, camX), worldToScreenY(sp.y), nowSec);
     }
 
-    // Bounce Pads
+    // Floor/Ceiling Bounce Pads & Cyan Gravity-Flip Pads!
     for (const pd of levelObjs.pads) {
       if (pd.x + 1 < minX || pd.x > maxX) continue;
       const px = worldToScreenX(pd.x, camX), py = worldToScreenY(pd.y), pw = tileSize * pd.w, ph = tileSize * 0.34;
+      const isFlip = pd.kind === 'flip';
+      const mainCol = isFlip ? '#06b6d4' : '#ec4899';
+      const glowRgb = isFlip ? '34,211,238' : '244,114,182';
       ctx.save();
-      ctx.fillStyle = `rgba(244,114,182,${0.35*(pd.used ? 0.4 : 0.8 + beatBump*0.25)})`;
-      ctx.beginPath(); ctx.ellipse(px+pw*0.5, py-ph*0.4, pw*0.65, ph*1.4, 0, 0, Math.PI*2); ctx.fill();
-      ctx.beginPath(); ctx.arc(px+pw*0.5, py, pw*0.45, Math.PI, 0); ctx.closePath();
-      ctx.fillStyle = '#ec4899'; ctx.fill(); ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5; ctx.stroke();
-      ctx.fillStyle = '#fef08a'; ctx.fillRect(px+pw*0.22, py-ph*0.45, pw*0.56, ph*0.35);
+      ctx.translate(px + pw * 0.5, py);
+      if (pd.flip) ctx.scale(1, -1);
+      ctx.fillStyle = `rgba(${glowRgb},${0.38*(pd.used ? 0.4 : 0.8 + beatBump*0.25)})`;
+      ctx.beginPath(); ctx.ellipse(0, -ph*0.4, pw*0.65, ph*1.4, 0, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, pw*0.46, Math.PI, 0); ctx.closePath();
+      ctx.fillStyle = mainCol; ctx.fill(); ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.fillStyle = '#fef08a'; ctx.fillRect(-pw*0.28, -ph*0.45, pw*0.56, ph*0.35);
+      if (isFlip) {
+        // Floating gravity-flip chevron above pad!
+        const lift = Math.sin(nowSec * 9) * 3;
+        ctx.strokeStyle = '#a5f3fc'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-pw*0.2, -ph*0.85 - lift); ctx.lineTo(0, -ph*1.45 - lift); ctx.lineTo(pw*0.2, -ph*0.85 - lift); ctx.stroke();
+      }
       ctx.restore();
     }
 
-    // Golden Orbs
+    // Golden Jump Orbs & Electric Cyan/Magenta Gravity-Flip Orbs!
     for (const o of levelObjs.orbs) {
       if (o.x + 1 < minX || o.x > maxX) continue;
       const ox = worldToScreenX(o.x, camX), oy = worldToScreenY(o.y);
       const r = tileSize * (0.44 + beatBump*0.08 + Math.sin(nowSec*8)*0.03);
       ctx.save();
-      ctx.strokeStyle = o.used ? 'rgba(255,255,255,0.35)' : '#fef08a'; ctx.lineWidth = 3.5;
-      ctx.beginPath(); ctx.arc(ox, oy, r*1.24, 0, Math.PI*2); ctx.stroke();
-      ctx.beginPath(); ctx.arc(ox, oy, r*0.78, 0, Math.PI*2);
-      ctx.fillStyle = o.used ? '#64748b' : '#facc15'; ctx.fill(); ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5; ctx.stroke();
-      ctx.beginPath(); ctx.arc(ox-r*0.22, oy-r*0.22, r*0.2, 0, Math.PI*2); ctx.fillStyle = '#fff'; ctx.fill();
+      if (o.kind === 'flip') {
+        // Glowing Cyan/Magenta Gravity-Flip Ring with rotating dash + up/down arrows!
+        ctx.strokeStyle = o.used ? 'rgba(255,255,255,0.35)' : '#22d3ee'; ctx.lineWidth = 3.8;
+        ctx.setLineDash([7, 5]); ctx.lineDashOffset = -nowSec * 36;
+        ctx.beginPath(); ctx.arc(ox, oy, r * 1.32, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath(); ctx.arc(ox, oy, r * 0.84, 0, Math.PI * 2);
+        ctx.fillStyle = o.used ? '#64748b' : '#c026d3'; ctx.fill();
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5; ctx.stroke();
+        // Crisp ⇅ gravity-flip double arrows inside orb
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(ox, oy - r*0.44); ctx.lineTo(ox, oy + r*0.44);
+        ctx.moveTo(ox - r*0.25, oy - r*0.2); ctx.lineTo(ox, oy - r*0.46); ctx.lineTo(ox + r*0.25, oy - r*0.2);
+        ctx.moveTo(ox - r*0.25, oy + r*0.2); ctx.lineTo(ox, oy + r*0.46); ctx.lineTo(ox + r*0.25, oy + r*0.2);
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = o.used ? 'rgba(255,255,255,0.35)' : '#fef08a'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(ox, oy, r*1.24, 0, Math.PI*2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(ox, oy, r*0.78, 0, Math.PI*2);
+        ctx.fillStyle = o.used ? '#64748b' : '#facc15'; ctx.fill(); ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.beginPath(); ctx.arc(ox-r*0.22, oy-r*0.22, r*0.2, 0, Math.PI*2); ctx.fillStyle = '#fff'; ctx.fill();
+      }
       ctx.restore();
     }
 
@@ -3359,10 +4586,10 @@
       ctx.restore();
     }
 
-    // Color-Coded Labeled 7-Mode Portals!
+    // Color-Coded Labeled Mode, Gravity & Speed Portals!
     for (const pt of levelObjs.portals) {
       if (pt.x + 1.5 < minX || pt.x - 1 > maxX) continue;
-      const meta = MODE_META[pt.mode] || MODE_META.cube;
+      const meta = PORTAL_META[pt.mode] || MODE_META.cube;
       const px = worldToScreenX(pt.x, camX), pyCenter = worldToScreenY(3.6);
       const ph = tileSize * 5.2, pw = tileSize * 0.95;
 
@@ -3376,7 +4603,7 @@
       ctx.beginPath(); ctx.ellipse(px, pyCenter, pw*0.34, ph*0.38, 0, 0, Math.PI*2); ctx.stroke();
       ctx.setLineDash([]);
 
-      // Crisp floating Mode Pill Badge above portal!
+      // Crisp floating Mode/Gravity/Speed Pill Badge above portal!
       const tagY = pyCenter - ph*0.48 - 10;
       ctx.font = `900 ${Math.max(12, Math.round(tileSize*0.28))}px "Trebuchet MS", sans-serif`;
       const tw = ctx.measureText(meta.label).width + 14;

@@ -2170,11 +2170,11 @@
       const startT = Math.max(t, ctx.currentTime + 0.001);
       switch (atmo) {
         case 'bikini_bubbles':
-          // S1: Rising cartoon underwater bubble bloops + gentle ocean surf wash!
-          if (idx === 14 || idx === 46) {
+          // S1: Ocean surf swell + rising cartoon bubbles + playful jellyfish zaps + seaside seagull trills!
+          if (idx === 14 || idx === 46 || (inDrop && idx === 22)) {
             [320, 480, 690, 980].forEach((f, i) => {
               const o = ctx.createOscillator(), g = ctx.createGain();
-              const bt = startT + i * 0.048;
+              const bt = startT + i * 0.044;
               o.type = 'sine'; o.frequency.setValueAtTime(f, bt);
               o.frequency.exponentialRampToValueAtTime(f * 1.95, bt + 0.055);
               g.gain.setValueAtTime(0.0001, bt);
@@ -2184,35 +2184,62 @@
               o.start(bt); o.stop(bt + 0.075);
             });
           } else if (idx === 0 && this.noiseBuf) {
-            this._noiseSweep(startT, 320, 1150, stepDur * 4.5, 0.055, 1.2);
+            this._noiseSweep(startT, 320, 1180, stepDur * 4.5, 0.06, 1.2);
+          } else if (idx === 30) {
+            // Playful Bikini Bottom jellyfish electric pop-zap!
+            [880, 1320, 1760].forEach((f, i) => this._tone(startT + i * 0.032, f, 'triangle', 0.055, 0.08, 3200, true));
+          } else if (idx === 56) {
+            // Cheerful seaside gull / tropical bird chirp!
+            const o = ctx.createOscillator(), g = ctx.createGain();
+            o.type = 'sine'; o.frequency.setValueAtTime(1480, startT);
+            o.frequency.exponentialRampToValueAtTime(2220, startT + 0.05);
+            o.frequency.exponentialRampToValueAtTime(1320, startT + 0.14);
+            g.gain.setValueAtTime(0.0001, startT); g.gain.linearRampToValueAtTime(0.085, startT + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.0001, startT + 0.15);
+            o.connect(g); this._connectOut(g, true);
+            o.start(startT); o.stop(startT + 0.16);
           }
           break;
 
         case 'hamster_wheel':
-          // S2: Mechanical spinning wheel ratchet clicks + cartoon spring boing!
+          // S2: Spinning wheel ratchet clicks + cartoon spring boings + cute hamster squeaks + seed shaker!
           if (idx === 12 || idx === 44) {
             const o = ctx.createOscillator(), lfo = ctx.createOscillator(), lg = ctx.createGain(), g = ctx.createGain();
             o.type = 'triangle'; o.frequency.setValueAtTime(190, startT);
-            o.frequency.exponentialRampToValueAtTime(520, startT + 0.20);
-            lfo.frequency.value = 26; lg.gain.value = 65;
+            o.frequency.exponentialRampToValueAtTime(540, startT + 0.20);
+            lfo.frequency.value = 28; lg.gain.value = 70;
             lfo.connect(lg); lg.connect(o.frequency);
             g.gain.setValueAtTime(0.14, startT); g.gain.exponentialRampToValueAtTime(0.0001, startT + 0.24);
             o.connect(g); this._connectOut(g, false);
             o.start(startT); lfo.start(startT); o.stop(startT + 0.25); lfo.stop(startT + 0.25);
           } else if (idx % 16 === 6) {
-            for (let i = 0; i < 4; i++) this._woodblock(startT + i * 0.032, 1300 + i * 160, 0.075);
+            for (let i = 0; i < 4; i++) this._woodblock(startT + i * 0.032, 1300 + i * 160, 0.08);
+          } else if (idx === 24 || idx === 56) {
+            // Cute high-pitched hamster squeak-chirp!
+            [0, 0.075].forEach(off => {
+              const o = ctx.createOscillator(), g = ctx.createGain(), bt = startT + off;
+              o.type = 'sine'; o.frequency.setValueAtTime(1650, bt);
+              o.frequency.exponentialRampToValueAtTime(2480, bt + 0.045);
+              g.gain.setValueAtTime(0.0001, bt); g.gain.linearRampToValueAtTime(0.085, bt + 0.008);
+              g.gain.exponentialRampToValueAtTime(0.0001, bt + 0.055);
+              o.connect(g); this._connectOut(g, false);
+              o.start(bt); o.stop(bt + 0.065);
+            });
+          } else if (idx === 30 && this.noiseBuf) {
+            // Wooden seed rattle!
+            this._hat(startT, 0.07, 0.03); this._hat(startT + 0.045, 0.08, 0.03);
           }
           break;
 
         case 'crystal_drops':
-          // S3: Resonant echoing cave water droplets + aquatic sonar ping + crystal shimmer!
-          if (idx === 0) {
+          // S3: Deep aquatic sonar pings + echoing cave water droplets + crystal harp glissandos!
+          if (idx === 0 || (inDrop && idx === 32)) {
             const o = ctx.createOscillator(), g = ctx.createGain();
-            o.type = 'sine'; o.frequency.setValueAtTime(1174.66, startT);
-            g.gain.setValueAtTime(0.0001, startT); g.gain.linearRampToValueAtTime(0.11, startT + 0.006);
-            g.gain.exponentialRampToValueAtTime(0.0001, startT + 0.44);
+            o.type = 'sine'; o.frequency.setValueAtTime(idx === 0 ? 1174.66 : 1567.98, startT);
+            g.gain.setValueAtTime(0.0001, startT); g.gain.linearRampToValueAtTime(0.12, startT + 0.006);
+            g.gain.exponentialRampToValueAtTime(0.0001, startT + 0.46);
             o.connect(g); this._connectOut(g, true);
-            o.start(startT); o.stop(startT + 0.46);
+            o.start(startT); o.stop(startT + 0.48);
           } else if (idx === 10 || idx === 26 || idx === 42 || idx === 58) {
             const base = (idx === 26 || idx === 58) ? 740 : 520;
             const o = ctx.createOscillator(), g = ctx.createGain();
@@ -2223,53 +2250,84 @@
             g.gain.exponentialRampToValueAtTime(0.0001, startT + 0.14);
             o.connect(g); this._connectOut(g, true);
             o.start(startT); o.stop(startT + 0.16);
+          } else if (idx === 18 || idx === 50) {
+            // Sparkling crystal cavern harp glissando!
+            [1174.66, 1479.98, 1760, 2349.32].forEach((f, i) => this._fmBell(startT + i * 0.036, f, 0.24, 0.07, 2.756, 1.6));
           } else if (idx === 32) {
-            this._fmBell(startT, 1567.98, 0.45, 0.09, 3.14, 1.8);
+            this._fmBell(startT, 1567.98, 0.45, 0.095, 3.14, 1.8);
           }
           break;
 
         case 'space_telemetry':
-          // S4: Sci-fi satellite telemetry radar bleeps + zero-G airlock decompression whoosh!
+          // S4: Satellite radar telemetry + zero-G airlock whoosh + alien UFO warble + shooting star chime!
           if (idx === 12 || idx === 44) {
-            [1864.66, 2489.02, 1864.66].forEach((f, i) => this._tone(startT + i * 0.055, f, 'sine', 0.045, 0.085, 4200, true));
+            [1864.66, 2489.02, 1864.66].forEach((f, i) => this._tone(startT + i * 0.055, f, 'sine', 0.045, 0.09, 4200, true));
           } else if (idx === 28) {
-            this._noiseSweep(startT, 2400, 420, 0.42, 0.075, 3.2);
+            this._noiseSweep(startT, 2400, 420, 0.42, 0.08, 3.2);
+          } else if (idx === 20 || idx === 52) {
+            // Sci-fi alien saucer radio warble!
+            this._vibratoLead(startT, idx === 20 ? 932.33 : 1244.51, 'sine', 0.28, 0.085, 14, 34);
+          } else if (idx === 6) {
+            // Shimmering shooting-star sparkle!
+            [2489.02, 1864.66, 1396.91].forEach((f, i) => this._fmBell(startT + i * 0.03, f, 0.18, 0.065, 3.0, 1.5));
           }
           break;
 
         case 'pinball_bumper':
-          // S5: Mechanical pinball bumper bell dings + solenoid flipper clacks!
+          // S5: Pinball bumper bell dings + solenoid flipper clacks + ramp roll-up chimes + jackpot bells!
           if (idx === 14 || idx === 30 || idx === 46) {
-            this._fmBell(startT, idx === 30 ? 1396.91 : 1046.5, 0.18, 0.13, 2.756, 2.4);
-            this._woodblock(startT, 1480, 0.12);
+            this._fmBell(startT, idx === 30 ? 1396.91 : 1046.5, 0.18, 0.14, 2.756, 2.4);
+            this._woodblock(startT, 1480, 0.13);
+          } else if (idx === 22) {
+            // Pinball metal rail roll-up chimes!
+            [783.99, 932.33, 1174.66].forEach((f, i) => this._tone(startT + i * 0.035, f, 'triangle', 0.09, 0.10, 3400, true));
+          } else if (idx === 8 && inDrop) {
+            // Rapid double solenoid flipper snap!
+            this._woodblock(startT, 1650, 0.12); this._woodblock(startT + 0.06, 1820, 0.11);
           } else if (idx === 60) {
-            [932.33, 1174.66, 1396.91, 1864.66].forEach((f, i) => this._fmBell(startT + i * 0.035, f, 0.14, 0.09, 2.0, 2.0));
+            [932.33, 1174.66, 1396.91, 1864.66].forEach((f, i) => this._fmBell(startT + i * 0.035, f, 0.16, 0.10, 2.0, 2.0));
           }
           break;
 
         case 'volcano_lava':
-          // S6: Rumbling volcanic magma tremor + bubbling lava pops + molten steam hiss!
+          // S6: Magma chamber tremors + molten steam hiss + boiling lava pops + fire-dragon roar & crackle!
           if (idx === 0 || idx === 32) {
-            this._subDrop(startT, 76, 34, 0.45, 0.24);
+            this._subDrop(startT, 78, 34, 0.45, 0.25);
           } else if (idx === 14 || idx === 46) {
-            this._noiseSweep(startT, 1200, 4800, 0.22, 0.10, 2.2);
+            this._noiseSweep(startT, 1200, 4800, 0.22, 0.11, 2.2);
           } else if (idx === 22 || idx === 54) {
             const o = ctx.createOscillator(), g = ctx.createGain();
             o.type = 'sine'; o.frequency.setValueAtTime(125, startT);
-            o.frequency.exponentialRampToValueAtTime(340, startT + 0.08);
-            g.gain.setValueAtTime(0.16, startT); g.gain.exponentialRampToValueAtTime(0.0001, startT + 0.095);
+            o.frequency.exponentialRampToValueAtTime(360, startT + 0.08);
+            g.gain.setValueAtTime(0.17, startT); g.gain.exponentialRampToValueAtTime(0.0001, startT + 0.095);
             o.connect(g); this._connectOut(g, false);
             o.start(startT); o.stop(startT + 0.105);
+          } else if (idx === 38 && inDrop) {
+            // Distant volcanic fire-dragon metallic growl roar!
+            this._fmGrowl(startT, 92, 0.34, 0.18, 2.5, 5.2, 240, 1450);
           }
           break;
 
         case 'magnet_plasma':
-          // S7: High-voltage plasma arcs + reactor overdrive warning chirps!
+          // S7: High-voltage plasma arcs + Tesla coil crackles + magnetic radar lock pings + overdrive chirps!
           if (idx === 14 || idx === 46) {
             this._noiseSweep(startT, 3200, 620, 0.14, 0.12, 4.5);
             this._fmGrowl(startT, 165, 0.14, 0.16, 3.5, 5.2, 600, 2600);
+          } else if (idx === 6 || idx === 38) {
+            // Crisp Tesla coil lightning crackle!
+            const o = ctx.createOscillator(), mod = ctx.createOscillator(), mg = ctx.createGain(), g = ctx.createGain();
+            o.type = 'sawtooth'; o.frequency.setValueAtTime(1550, startT);
+            o.frequency.exponentialRampToValueAtTime(280, startT + 0.095);
+            mod.type = 'square'; mod.frequency.value = 84; mg.gain.value = 540;
+            mod.connect(mg); mg.connect(o.frequency);
+            g.gain.setValueAtTime(0.11, startT); g.gain.exponentialRampToValueAtTime(0.0001, startT + 0.105);
+            o.connect(g); this._connectOut(g, true);
+            o.start(startT); mod.start(startT); o.stop(startT + 0.115); mod.stop(startT + 0.115);
+          } else if (idx === 20 || idx === 52) {
+            // Magnetic polarity lock-on radar ping!
+            this._fmBell(startT, idx === 20 ? 1480 : 1975.5, 0.14, 0.085, 2.0, 2.2);
           } else if (idx === 28 && inDrop) {
-            [1318.5, 1975.5].forEach((f, i) => this._tone(startT + i * 0.06, f, 'sawtooth', 0.05, 0.10, 3200, true));
+            [1318.5, 1975.5].forEach((f, i) => this._tone(startT + i * 0.06, f, 'sawtooth', 0.05, 0.11, 3200, true));
           }
           break;
       }
@@ -2683,81 +2741,271 @@
       src.start(startT); src.stop(startT + dur + 0.01);
     }
 
-    // ---- STAGE-FLAVORED INTERACTIVE GAMEPLAY SFX ----
+    // ---- 7-WORLD STAGE-THEMED & ACTION-SPECIFIC INTERACTIVE GAMEPLAY SFX ----
     sfxJump() {
       const ctx = this.ensureCtx(); if (!ctx || this.muted || ctx.state !== 'running') return;
       const t = ctx.currentTime + 0.001, atmo = this.track && this.track.atmo;
       const osc = ctx.createOscillator(), g = ctx.createGain();
-      if (atmo === 'bikini_bubbles' || atmo === 'crystal_drops' || atmo === 'deep_sonar') {
-        osc.type = 'sine'; osc.frequency.setValueAtTime(340, t); osc.frequency.exponentialRampToValueAtTime(860, t + 0.085);
-      } else if (atmo === 'arcade_laser' || atmo === 'tesla_volt' || atmo === 'magnet_plasma') {
-        osc.type = 'square'; osc.frequency.setValueAtTime(320, t); osc.frequency.exponentialRampToValueAtTime(780, t + 0.08);
-      } else if (atmo === 'haunted_bell' || atmo === 'space_telemetry') {
-        osc.type = 'sine'; osc.frequency.setValueAtTime(280, t); osc.frequency.exponentialRampToValueAtTime(620, t + 0.10);
+      if (atmo === 'bikini_bubbles') {
+        // S1: Cartoon underwater bubble-bloop jump!
+        osc.type = 'sine'; osc.frequency.setValueAtTime(340, t); osc.frequency.exponentialRampToValueAtTime(940, t + 0.085);
+        g.gain.setValueAtTime(0.24, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+      } else if (atmo === 'hamster_wheel') {
+        // S2: Springy rubber boing jump!
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(240, t); osc.frequency.exponentialRampToValueAtTime(720, t + 0.095);
+        g.gain.setValueAtTime(0.24, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+        this._woodblock(t, 1280, 0.09);
+      } else if (atmo === 'crystal_drops') {
+        // S3: Sparkling crystal water-droplet chime jump!
+        osc.type = 'sine'; osc.frequency.setValueAtTime(420, t); osc.frequency.exponentialRampToValueAtTime(1060, t + 0.09);
+        g.gain.setValueAtTime(0.21, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+        this._fmBell(t + 0.01, 1567.98, 0.11, 0.10, 2.756, 1.4);
+      } else if (atmo === 'space_telemetry') {
+        // S4: Weightless zero-G thruster chirp!
+        osc.type = 'sine'; osc.frequency.setValueAtTime(290, t); osc.frequency.exponentialRampToValueAtTime(840, t + 0.11);
+        g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+      } else if (atmo === 'pinball_bumper') {
+        // S5: Crisp mechanical pinball flipper snap!
+        osc.type = 'square'; osc.frequency.setValueAtTime(360, t); osc.frequency.exponentialRampToValueAtTime(880, t + 0.075);
+        g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.095);
+        this._woodblock(t, 1620, 0.11);
+      } else if (atmo === 'volcano_lava') {
+        // S6: Fiery volcanic ember burst jump!
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(210, t); osc.frequency.exponentialRampToValueAtTime(620, t + 0.095);
+        g.gain.setValueAtTime(0.19, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.115);
+      } else if (atmo === 'magnet_plasma') {
+        // S7: High-voltage cyber plasma zap jump!
+        osc.type = 'square'; osc.frequency.setValueAtTime(340, t); osc.frequency.exponentialRampToValueAtTime(980, t + 0.08);
+        g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.10);
       } else {
         osc.type = 'triangle'; osc.frequency.setValueAtTime(300, t); osc.frequency.exponentialRampToValueAtTime(680, t + 0.09);
+        g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
       }
+      osc.connect(g); g.connect(this.master); osc.start(t); osc.stop(t + 0.14);
+    }
+
+    sfxLand() {
+      const ctx = this.ensureCtx(); if (!ctx || this.muted || ctx.state !== 'running') return;
+      const now = ctx.currentTime;
+      if (this._lastLandT && now - this._lastLandT < 0.075) return;
+      this._lastLandT = now;
+      const t = now + 0.001, atmo = this.track && this.track.atmo;
+      if (atmo === 'crystal_drops' || atmo === 'bikini_bubbles') {
+        // Soft water-splash landing plop!
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(280, t); o.frequency.exponentialRampToValueAtTime(115, t + 0.055);
+        g.gain.setValueAtTime(0.14, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.065);
+        o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.07);
+      } else if (atmo === 'magnet_plasma' || atmo === 'pinball_bumper') {
+        // Crisp metallic clack!
+        this._woodblock(t, 920, 0.11);
+        this._tone(t, 140, 'triangle', 0.045, 0.12, 600);
+      } else if (atmo === 'volcano_lava') {
+        // Heavy volcanic stone thump!
+        this._subDrop(t, 118, 46, 0.075, 0.17);
+      } else {
+        // Punchy soft arcade thud!
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(165, t); o.frequency.exponentialRampToValueAtTime(68, t + 0.05);
+        g.gain.setValueAtTime(0.15, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+        o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.065);
+      }
+    }
+
+    sfxRobotJump() {
+      const ctx = this.ensureCtx(); if (!ctx || this.muted || ctx.state !== 'running') return;
+      const t = ctx.currentTime + 0.001;
+      // Hydraulic robotic servo jump whine + mechanical click!
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(860, t + 0.12);
+      const flt = ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.Q.value = 3.2; flt.frequency.setValueAtTime(650, t); flt.frequency.exponentialRampToValueAtTime(2200, t + 0.12);
+      g.gain.setValueAtTime(0.24, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+      o.connect(flt); flt.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.15);
+      this._woodblock(t, 1450, 0.10);
+    }
+
+    sfxUfoHop() {
+      const ctx = this.ensureCtx(); if (!ctx || this.muted || ctx.state !== 'running') return;
+      const t = ctx.currentTime + 0.001;
+      // Bouncy alien saucer FM warble-blip!
+      const o = ctx.createOscillator(), lfo = ctx.createOscillator(), lg = ctx.createGain(), g = ctx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(380, t); o.frequency.exponentialRampToValueAtTime(880, t + 0.09);
+      lfo.frequency.value = 38; lg.gain.value = 95;
+      lfo.connect(lg); lg.connect(o.frequency);
       g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
-      osc.connect(g); g.connect(this.master); osc.start(t); osc.stop(t + 0.12);
+      o.connect(g); this._connectOut(g, true);
+      o.start(t); lfo.start(t); o.stop(t + 0.12); lfo.stop(t + 0.12);
+    }
+
+    sfxWaveTurn(up = true) {
+      const ctx = this.ensureCtx(); if (!ctx || this.muted || ctx.state !== 'running') return;
+      const now = ctx.currentTime;
+      if (this._lastWaveT && now - this._lastWaveT < 0.065) return;
+      this._lastWaveT = now;
+      const t = now + 0.001;
+      this._tone(t, up ? 760 : 510, 'triangle', 0.045, 0.11, 2600);
+    }
+
+    sfxDoubleJump() {
+      const ctx = this.ensureCtx(); if (!ctx || this.muted || ctx.state !== 'running') return;
+      const t = ctx.currentTime + 0.001;
+      // Sparkling high-octave electric double-jump burst!
+      [587.33, 880, 1318.51].forEach((f, i) => this._tone(t + i * 0.025, f, 'triangle', 0.09, 0.20, 3600, true));
+    }
+
+    sfxGlide() {
+      const ctx = this.ensureCtx(); if (!ctx || this.muted || ctx.state !== 'running') return;
+      const now = ctx.currentTime;
+      if (this._lastGlideT && now - this._lastGlideT < 0.28) return;
+      this._lastGlideT = now;
+      const t = now + 0.001;
+      if (this.noiseBuf) this._noiseSweep(t, 1200, 2800, 0.14, 0.075, 2.2);
+      this._tone(t, 784, 'sine', 0.10, 0.08, 2200, true);
     }
 
     sfxFlip() {
       const ctx = this.ensureCtx(); if (!ctx || this.muted || ctx.state !== 'running') return;
       const t = ctx.currentTime + 0.001;
-      this._tone(t, 440, 'triangle', 0.07, 0.22, 2600);
-      this._tone(t + 0.04, 740, 'triangle', 0.09, 0.22, 2800);
+      // Resonant gravity-inversion phase sweep!
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(340, t); o.frequency.exponentialRampToValueAtTime(840, t + 0.095);
+      g.gain.setValueAtTime(0.24, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.115);
+      o.connect(g); this._connectOut(g, true); o.start(t); o.stop(t + 0.125);
+      this._tone(t + 0.035, 740, 'sine', 0.08, 0.18, 2800);
     }
 
     sfxSpider() {
       const ctx = this.ensureCtx(); if (!ctx || this.muted || ctx.state !== 'running') return;
       const t = ctx.currentTime + 0.001, osc = ctx.createOscillator(), g = ctx.createGain();
-      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(920, t); osc.frequency.exponentialRampToValueAtTime(220, t + 0.08);
-      g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
-      osc.connect(g); g.connect(this.master); osc.start(t); osc.stop(t + 0.1);
+      // High-voltage laser-web snap + metallic clamp!
+      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(1180, t); osc.frequency.exponentialRampToValueAtTime(190, t + 0.085);
+      g.gain.setValueAtTime(0.24, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.10);
+      osc.connect(g); g.connect(this.master); osc.start(t); osc.stop(t + 0.11);
+      this._woodblock(t + 0.02, 1680, 0.13);
     }
 
-    sfxPad() {
+    sfxPad(kind = 'normal') {
       const ctx = this.ensureCtx(); if (!ctx || this.muted || ctx.state !== 'running') return;
       const t = ctx.currentTime + 0.001, atmo = this.track && this.track.atmo;
       const osc = ctx.createOscillator(), g = ctx.createGain();
-      osc.type = (atmo === 'pinball_bumper' || atmo === 'arcade_laser') ? 'square' : 'sine';
-      osc.frequency.setValueAtTime(240, t); osc.frequency.exponentialRampToValueAtTime(1080, t + 0.16);
-      g.gain.setValueAtTime(0.28, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.19);
-      osc.connect(g); g.connect(this.master); osc.start(t); osc.stop(t + 0.2);
-      if (atmo === 'pinball_bumper') this._fmBell(t, 1396.91, 0.14, 0.14, 2.756, 2.0);
+      osc.type = (atmo === 'pinball_bumper') ? 'square' : 'sine';
+      osc.frequency.setValueAtTime(kind === 'super' ? 220 : 250, t);
+      osc.frequency.exponentialRampToValueAtTime(kind === 'super' ? 1480 : 1080, t + (kind === 'super' ? 0.21 : 0.16));
+      g.gain.setValueAtTime(0.28, t); g.gain.exponentialRampToValueAtTime(0.0001, t + (kind === 'super' ? 0.24 : 0.19));
+      osc.connect(g); g.connect(this.master); osc.start(t); osc.stop(t + 0.25);
+      if (kind === 'super') {
+        [659.25, 987.77, 1318.51].forEach((f, i) => this._fmBell(t + i * 0.03, f, 0.14, 0.14, 2.0, 1.8));
+      } else if (atmo === 'pinball_bumper') {
+        this._fmBell(t, 1396.91, 0.14, 0.15, 2.756, 2.0);
+      }
+    }
+
+    sfxBumper() {
+      const ctx = this.ensureCtx(); if (!ctx || this.muted || ctx.state !== 'running') return;
+      const t = ctx.currentTime + 0.001;
+      // Classic arcade PINBALL BUMPER DING-BOING + solenoid clack!
+      this._woodblock(t, 1580, 0.18);
+      this._fmBell(t, 1174.66, 0.20, 0.22, 2.756, 2.6);
+      this._fmBell(t + 0.025, 1760, 0.18, 0.16, 2.0, 2.0);
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'triangle'; o.frequency.setValueAtTime(480, t); o.frequency.exponentialRampToValueAtTime(190, t + 0.11);
+      g.gain.setValueAtTime(0.24, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+      o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.14);
+    }
+
+    sfxSmash() {
+      const ctx = this.ensureCtx(); if (!ctx || this.muted || ctx.state !== 'running') return;
+      const t = ctx.currentTime + 0.001;
+      // EXPLOSIVE WALL-SHATTER! Sub-boom + crunchy debris burst + crystalline shard chimes!
+      this._subDrop(t, 165, 38, 0.24, 0.42);
+      if (this.noiseBuf) this._noiseSweep(t, 2800, 320, 0.22, 0.26, 1.4);
+      [1046.5, 1396.91, 1864.66].forEach((f, i) => this._fmBell(t + i * 0.022, f, 0.14, 0.16, 3.14, 3.0));
     }
 
     sfxOrb() {
       const ctx = this.ensureCtx(); if (!ctx || this.muted || ctx.state !== 'running') return;
       const t = ctx.currentTime + 0.001, atmo = this.track && this.track.atmo;
-      if (atmo === 'crystal_drops' || atmo === 'shrine_gong' || atmo === 'space_telemetry') {
-        this._fmBell(t, 880, 0.14, 0.22, 2.756, 1.8);
-        this._fmBell(t + 0.03, 1318.5, 0.16, 0.18, 2.0, 1.5);
+      if (atmo === 'crystal_drops' || atmo === 'space_telemetry') {
+        this._fmBell(t, 880, 0.16, 0.23, 2.756, 1.8);
+        this._fmBell(t + 0.032, 1318.5, 0.18, 0.19, 2.0, 1.5);
       } else {
-        [659, 987].forEach((f, i) => this._tone(t + i * 0.035, f, 'square', 0.10, 0.22, 3000));
+        [659.25, 987.77, 1318.51].forEach((f, i) => this._tone(t + i * 0.028, f, 'triangle', 0.11, 0.22, 3400, true));
       }
     }
 
-    sfxPortal() {
+    sfxPortal(kind = 'mode', detail = '') {
       const ctx = this.ensureCtx(); if (!ctx || this.muted || ctx.state !== 'running') return;
       const t = ctx.currentTime + 0.001;
-      [392, 523, 659, 784, 1046].forEach((f, i) => this._tone(t + i * 0.03, f, 'triangle', 0.16, 0.20, 3400, true));
-      this._subDrop(t, 150, 48, 0.24, 0.24);
+      if (kind === 'speed' && detail === 'speed_fast') {
+        // Hyper-speed turbo jet spool-up!
+        if (this.noiseBuf) this._noiseSweep(t, 420, 4200, 0.22, 0.16, 2.4);
+        [523.25, 783.99, 1046.5, 1567.98].forEach((f, i) => this._tone(t + i * 0.025, f, 'sawtooth', 0.13, 0.18, 3600, true));
+      } else if (kind === 'speed' && detail === 'speed_slow') {
+        // Chill vinyl slow-down brake sweep!
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(920, t); o.frequency.exponentialRampToValueAtTime(240, t + 0.24);
+        g.gain.setValueAtTime(0.24, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+        o.connect(g); this._connectOut(g, true); o.start(t); o.stop(t + 0.27);
+      } else if (kind === 'grav') {
+        // Cosmic gravity-portal warp sweep!
+        if (this.noiseBuf) this._noiseSweep(t, 600, 2600, 0.20, 0.13, 3.2);
+        [440, 659.25, 987.77].forEach((f, i) => this._fmBell(t + i * 0.03, f, 0.16, 0.18, 2.5, 2.2));
+      } else {
+        // Mode transformation heroic arpeggio + sub punch!
+        [392, 523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this._tone(t + i * 0.028, f, 'triangle', 0.16, 0.21, 3400, true));
+        this._subDrop(t, 155, 48, 0.24, 0.26);
+      }
     }
 
-    sfxCoin() {
+    sfxCoin(badgeIdx = 0) {
       const ctx = this.ensureCtx(); if (!ctx || this.muted || ctx.state !== 'running') return;
       const t = ctx.currentTime + 0.001;
-      this._tone(t, 987.77, 'square', 0.09, 0.24, 3400);
-      this._tone(t + 0.065, 1318.51, 'square', 0.22, 0.24, 3400);
+      // Pitch-escalating Pokémon Badge sparkle fanfare (Badge 1 -> 2 -> 3!)
+      const mult = badgeIdx === 2 ? 1.26 : (badgeIdx === 1 ? 1.12 : 1.0);
+      this._fmBell(t, 987.77 * mult, 0.12, 0.24, 2.0, 2.0);
+      this._fmBell(t + 0.06, 1318.51 * mult, 0.24, 0.26, 2.0, 2.2);
+      if (badgeIdx === 2) this._fmBell(t + 0.12, 1975.53, 0.30, 0.24, 2.756, 2.0);
     }
 
     sfxPowerup() {
       const ctx = this.ensureCtx(); if (!ctx || this.muted || ctx.state !== 'running') return;
       const t = ctx.currentTime + 0.001;
-      [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, i) => {
-        this._fmBell(t + i * 0.04, f, 0.18, 0.22, 2.0, 2.2);
+      [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98].forEach((f, i) => {
+        this._fmBell(t + i * 0.036, f, 0.18, 0.22, 2.0, 2.2);
       });
+      if (this.noiseBuf) this._noiseSweep(t, 800, 3800, 0.20, 0.10, 2.5);
+    }
+
+    sfxPowerupEnd() {
+      const ctx = this.ensureCtx(); if (!ctx || this.muted || ctx.state !== 'running') return;
+      const t = ctx.currentTime + 0.001;
+      [880, 659.25, 440].forEach((f, i) => this._tone(t + i * 0.045, f, 'sine', 0.11, 0.13, 2400, true));
+    }
+
+    sfxCheckpoint() {
+      const ctx = this.ensureCtx(); if (!ctx || this.muted || ctx.state !== 'running') return;
+      const t = ctx.currentTime + 0.001;
+      [659.25, 987.77, 1318.51].forEach((f, i) => this._fmBell(t + i * 0.04, f, 0.15, 0.16, 2.0, 1.8));
+    }
+
+    sfxMilestone(pct = 50) {
+      const ctx = this.ensureCtx(); if (!ctx || this.muted || ctx.state !== 'running') return;
+      const t = ctx.currentTime + 0.001;
+      const base = pct >= 75 ? 880 : (pct >= 50 ? 740 : 622);
+      [base, base * 1.25, base * 1.5].forEach((f, i) => this._fmBell(t + i * 0.035, f, 0.18, 0.14, 2.0, 1.8));
+    }
+
+    sfxUiClick() {
+      const ctx = this.ensureCtx(); if (!ctx || this.muted || ctx.state !== 'running') return;
+      const t = ctx.currentTime + 0.001;
+      this._woodblock(t, 1380, 0.14);
+      this._tone(t, 880, 'triangle', 0.045, 0.12, 3200);
+    }
+
+    sfxSkinSelect() {
+      const ctx = this.ensureCtx(); if (!ctx || this.muted || ctx.state !== 'running') return;
+      const t = ctx.currentTime + 0.001;
+      [587.33, 880].forEach((f, i) => this._tone(t + i * 0.04, f, 'triangle', 0.08, 0.16, 3200, true));
     }
 
     sfxDash() {
@@ -2766,18 +3014,20 @@
       const osc = ctx.createOscillator(), g = ctx.createGain();
       osc.type = 'sawtooth';
       osc.frequency.setValueAtTime(320, t);
-      osc.frequency.exponentialRampToValueAtTime(1480, t + 0.16);
+      osc.frequency.exponentialRampToValueAtTime(1540, t + 0.16);
       g.gain.setValueAtTime(0.24, t);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
       osc.connect(g); g.connect(this.master); osc.start(t); osc.stop(t + 0.21);
+      if (this.noiseBuf) this._noiseSweep(t, 700, 3600, 0.16, 0.12, 2.0);
       this._fmBell(t + 0.03, 1174.66, 0.18, 0.2, 2.0, 2.0);
     }
 
     sfxCrumble() {
       const ctx = this.ensureCtx(); if (!ctx || this.muted || ctx.state !== 'running') return;
       const t = ctx.currentTime + 0.001;
-      this._tone(t, 165, 'triangle', 0.09, 0.18, 700);
-      this._tone(t + 0.05, 110, 'sawtooth', 0.11, 0.14, 520);
+      this._tone(t, 165, 'triangle', 0.09, 0.20, 700);
+      this._tone(t + 0.045, 110, 'sawtooth', 0.11, 0.16, 520);
+      if (this.noiseBuf) this._noiseSweep(t, 900, 220, 0.12, 0.12, 1.5);
     }
 
     sfxAccel() {
@@ -2786,47 +3036,54 @@
       const osc = ctx.createOscillator(), g = ctx.createGain();
       osc.type = 'sawtooth';
       osc.frequency.setValueAtTime(280, t);
-      osc.frequency.exponentialRampToValueAtTime(1680, t + 0.18);
-      g.gain.setValueAtTime(0.24, t);
+      osc.frequency.exponentialRampToValueAtTime(1780, t + 0.18);
+      g.gain.setValueAtTime(0.25, t);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
       osc.connect(g); g.connect(this.master); osc.start(t); osc.stop(t + 0.23);
-      [587.33, 880, 1174.66].forEach((f, i) => this._tone(t + i * 0.028, f, 'triangle', 0.14, 0.22, 3600));
+      if (this.noiseBuf) this._noiseSweep(t, 520, 4400, 0.22, 0.15, 2.2);
+      [587.33, 880, 1174.66, 1760].forEach((f, i) => this._tone(t + i * 0.024, f, 'triangle', 0.14, 0.22, 3800, true));
     }
 
     sfxGulp() {
       const ctx = this.ensureCtx(); if (!ctx || this.muted || ctx.state !== 'running') return;
       const t = ctx.currentTime + 0.001;
+      // Juicy cartoon CHOMP crunch + bubbly belly glug-glug!
+      if (this.noiseBuf) this._noiseSweep(t, 2200, 480, 0.08, 0.22, 1.8);
+      this._woodblock(t, 640, 0.24);
       const osc = ctx.createOscillator(), g = ctx.createGain();
       osc.type = 'sine';
-      osc.frequency.setValueAtTime(420, t);
-      osc.frequency.exponentialRampToValueAtTime(125, t + 0.11);
-      osc.frequency.exponentialRampToValueAtTime(340, t + 0.20);
-      g.gain.setValueAtTime(0.36, t);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.23);
-      osc.connect(g); g.connect(this.master); osc.start(t); osc.stop(t + 0.24);
-      this._tone(t, 180, 'square', 0.06, 0.18, 800);
+      osc.frequency.setValueAtTime(460, t + 0.04);
+      osc.frequency.exponentialRampToValueAtTime(115, t + 0.14);
+      osc.frequency.exponentialRampToValueAtTime(380, t + 0.24);
+      g.gain.setValueAtTime(0.36, t + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.27);
+      osc.connect(g); g.connect(this.master); osc.start(t + 0.04); osc.stop(t + 0.28);
     }
 
     sfxSpit() {
       const ctx = this.ensureCtx(); if (!ctx || this.muted || ctx.state !== 'running') return;
       const t = ctx.currentTime + 0.001;
+      // Giant comic cannon-pop "PTOOEY!" + rising whistle + bell!
+      this._subDrop(t, 220, 68, 0.14, 0.34);
+      if (this.noiseBuf) this._noiseSweep(t, 900, 3800, 0.14, 0.18, 1.8);
       const osc = ctx.createOscillator(), g = ctx.createGain();
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(190, t);
-      osc.frequency.exponentialRampToValueAtTime(1240, t + 0.14);
+      osc.frequency.exponentialRampToValueAtTime(1320, t + 0.15);
       g.gain.setValueAtTime(0.34, t);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
-      osc.connect(g); g.connect(this.master); osc.start(t); osc.stop(t + 0.19);
-      this._fmBell(t + 0.02, 1046.5, 0.16, 0.22, 2.0, 2.4);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.19);
+      osc.connect(g); g.connect(this.master); osc.start(t); osc.stop(t + 0.20);
+      this._fmBell(t + 0.025, 1046.5, 0.18, 0.24, 2.0, 2.4);
     }
 
     sfxCrash() {
       const ctx = this.ensureCtx(); if (!ctx || this.muted || ctx.state !== 'running') return;
       const t = ctx.currentTime + 0.001, osc = ctx.createOscillator(), g = ctx.createGain();
-      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(220, t); osc.frequency.exponentialRampToValueAtTime(42, t + 0.28);
-      g.gain.setValueAtTime(0.34, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
-      osc.connect(g); g.connect(this.master); osc.start(t); osc.stop(t + 0.31);
-      this._snare(t, 0.32);
+      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(240, t); osc.frequency.exponentialRampToValueAtTime(38, t + 0.29);
+      g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.31);
+      osc.connect(g); g.connect(this.master); osc.start(t); osc.stop(t + 0.32);
+      this._snare(t, 0.34);
+      this._subDrop(t, 130, 34, 0.24, 0.30);
     }
 
     sfxVictory() {
@@ -2834,7 +3091,11 @@
       const t = ctx.currentTime + 0.001;
       const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
       const times = [0, 0.09, 0.18, 0.28, 0.42, 0.52];
-      notes.forEach((f, i) => this._tone(t + times[i], f, 'square', i === 5 ? 0.5 : 0.14, 0.26, 3400));
+      notes.forEach((f, i) => {
+        this._tone(t + times[i], f, 'square', i === 5 ? 0.55 : 0.15, 0.24, 3400, true);
+        this._fmBell(t + times[i], f * 2, i === 5 ? 0.6 : 0.16, 0.14, 2.0, 2.0);
+      });
+      this._crash(t + 0.52, 0.24);
     }
 
     sfxTestChime(onDone) {
@@ -2913,6 +3174,60 @@
   let lastPowerupId = null;
   let menuBeat = 0;
   let lastFrameTime = performance.now();
+
+  // ---- INTERACTIVE BACKGROUND REACTION ENGINE ----
+  const bgReact = {
+    energy: 0, jumpPop: 0, flipSpin: 0, erupt: 0, polarity: 1,
+    wheelBoost: 0, score: 0, bannerText: '', bannerTimer: 0,
+    prevWaveUp: null, lastMilestone: 0
+  };
+  let bgPulses = [];
+
+  function resetBgReact() {
+    bgReact.energy = 0; bgReact.jumpPop = 0; bgReact.flipSpin = 0; bgReact.erupt = 0;
+    bgReact.polarity = 1; bgReact.wheelBoost = 0; bgReact.score = 0;
+    bgReact.bannerText = ''; bgReact.bannerTimer = 0;
+    bgReact.prevWaveUp = null; bgReact.lastMilestone = 0;
+    bgPulses = [];
+  }
+
+  function triggerBgReact(kind, wx, wy, color = '#38bdf8', label = '') {
+    const px = wx != null ? wx : (player ? player.x + 0.5 : 0);
+    const py = wy != null ? wy : (player ? player.y + 0.5 : 1.0);
+    if (kind === 'jump') {
+      bgReact.jumpPop = 1.0;
+      bgReact.energy = Math.min(1, bgReact.energy + 0.26);
+      bgReact.wheelBoost = Math.min(6, bgReact.wheelBoost + 1.5);
+      bgReact.score += 50;
+      bgPulses.push({ wx: px, wy: py, color, r: 0.4, maxR: 3.6, life: 0.44, maxLife: 0.44, kind: 'ring' });
+    } else if (kind === 'land') {
+      bgReact.energy = Math.min(1, bgReact.energy + 0.12);
+      bgPulses.push({ wx: px, wy: Math.max(0.08, py), color, r: 0.25, maxR: 2.1, life: 0.28, maxLife: 0.28, kind: 'ripple' });
+    } else if (kind === 'flip') {
+      bgReact.flipSpin = 1.0;
+      bgReact.jumpPop = Math.max(bgReact.jumpPop, 0.85);
+      bgReact.energy = Math.min(1, bgReact.energy + 0.48);
+      bgReact.polarity *= -1;
+      bgReact.score += 120;
+      if (label) { bgReact.bannerText = label; bgReact.bannerTimer = 1.4; }
+      bgPulses.push({ wx: px, wy: py, color, r: 0.5, maxR: 5.8, life: 0.52, maxLife: 0.52, kind: 'warp' });
+    } else if (kind === 'boost' || kind === 'bumper' || kind === 'smash' || kind === 'warp' || kind === 'portal') {
+      bgReact.energy = 1.0;
+      bgReact.jumpPop = 1.0;
+      bgReact.erupt = 1.0;
+      bgReact.wheelBoost = Math.min(8, bgReact.wheelBoost + 3.4);
+      bgReact.score += (kind === 'smash' ? 500 : (kind === 'warp' ? 750 : (kind === 'bumper' ? 250 : 300)));
+      if (label) { bgReact.bannerText = label; bgReact.bannerTimer = 1.8; }
+      bgPulses.push({ wx: px, wy: py, color, r: 0.6, maxR: 7.8, life: 0.65, maxLife: 0.65, kind: 'burst' });
+    } else if (kind === 'coin' || kind === 'powerup') {
+      bgReact.energy = Math.min(1, bgReact.energy + 0.72);
+      bgReact.erupt = Math.max(bgReact.erupt, 0.78);
+      bgReact.score += 1000;
+      if (label) { bgReact.bannerText = label; bgReact.bannerTimer = 1.8; }
+      bgPulses.push({ wx: px, wy: py, color, r: 0.5, maxR: 6.4, life: 0.58, maxLife: 0.58, kind: 'star' });
+    }
+    if (bgPulses.length > 18) bgPulses.shift();
+  }
 
   let holdJump = false;
   let jumpBufferTimer = 0;
@@ -3016,6 +3331,7 @@
       player.scaleX = 1.28; player.scaleY = 0.78;
     }
     audio.sfxPowerup();
+    triggerBgReact('powerup', wx, wy, meta.color, meta.name + '!');
     showToast(`${meta.icon} ${meta.name}! · ${meta.hint}`, 2.1);
     updatePowerupHud();
     spawnParticles(wx, wy, 24, [meta.color, '#fef08a', '#f472b6', '#38bdf8', '#ffffff'], 7.2, 0.55, 0.17);
@@ -3089,6 +3405,8 @@
       card.addEventListener('click', () => {
         stageIdx = idx;
         levelObjs = sanitizeStageObjects(STAGES[idx].build(), STAGES[idx]);
+        audio.sfxUiClick();
+        resetBgReact();
         $('play-btn-text').textContent = `PLAY STAGE ${st.num}`;
         renderStageGrid();
       });
@@ -3112,7 +3430,9 @@
       lbl.textContent = sk.name;
       btn.appendChild(lbl);
       btn.addEventListener('click', () => {
-        selectedSkin = sk.id; saveData.skin = sk.id; persistSave(); renderSkinRow();
+        selectedSkin = sk.id; saveData.skin = sk.id; persistSave();
+        audio.sfxSkinSelect();
+        renderSkinRow();
       });
       row.appendChild(btn);
     });
@@ -3555,6 +3875,7 @@
     particles = [];
     trail = [];
     spiderBeams = [];
+    resetBgReact();
     clearPowerup();
     const startMode = st.startMode || 'cube';
     const startGrav = st.startGravDir || 1;
@@ -3584,7 +3905,7 @@
 
   function respawnFromCheckpointOrStart() {
     const st = currentStage();
-    particles = []; trail = []; spiderBeams = [];
+    particles = []; trail = []; spiderBeams = []; resetBgReact();
     holdJump = false; jumpBufferTimer = 0; orbBufferTimer = 0; freshTapQueue = false; shakeMag = 0; camZoomKick = 0;
     clearPowerup();
 
@@ -3716,6 +4037,8 @@
   function dropCheckpoint() {
     if (!practiceMode || gameState !== 'playing' || !player || player.dead) return;
     checkpoints.push({ x: player.x, y: player.y, mode: player.mode, gravDir: player.gravDir, speedScale: player.speedScale || 1.0 });
+    audio.sfxCheckpoint();
+    triggerBgReact('coin', player.x + 0.5, player.y + 0.5, '#4ade80', 'CHECKPOINT!');
     spawnParticles(player.x + 0.5, player.y + 0.5, 10, ['#4ade80','#bbf7d0','#fff'], 4, 0.35, 0.14);
     showToast('CHECKPOINT SET');
   }
@@ -3755,6 +4078,7 @@
     player.scaleX = 1.28; player.scaleY = 0.72;
     spiderBeams.push({ x: player.x + 0.5, y0: oldY + 0.45, y1: player.y + 0.45, life: 0.24, maxLife: 0.24 });
     audio.sfxSpider();
+    triggerBgReact('flip', player.x + 0.5, player.y + 0.45, '#ef4444', 'SPIDER SNAP!');
     spawnParticles(player.x + 0.5, player.y + 0.45, 12, ['#ef4444','#fef08a','#ffffff'], 5.5, 0.3, 0.14);
   }
 
@@ -3764,10 +4088,23 @@
     const gScale = st.gravScale || 1.0;
     const gSqrt = Math.sqrt(gScale);
 
-    // Smooth camera vertical follow + zoom punch decay!
+    // Smooth camera vertical follow + zoom punch decay + live interactive background decay!
     camZoomKick *= Math.pow(0.015, realDt);
     if (Math.abs(camZoomKick) < 0.0005) camZoomKick = 0;
     if (player.spitBubbleTimer > 0) player.spitBubbleTimer = Math.max(0, player.spitBubbleTimer - realDt);
+    bgReact.energy = Math.max(0, bgReact.energy - realDt * 1.15);
+    bgReact.jumpPop = Math.max(0, bgReact.jumpPop - realDt * 3.4);
+    bgReact.flipSpin = Math.max(0, bgReact.flipSpin - realDt * 2.1);
+    bgReact.erupt = Math.max(0, bgReact.erupt - realDt * 1.45);
+    bgReact.wheelBoost = Math.max(0, bgReact.wheelBoost - realDt * 3.2);
+    if (bgReact.bannerTimer > 0) bgReact.bannerTimer = Math.max(0, bgReact.bannerTimer - realDt);
+    for (let i = bgPulses.length - 1; i >= 0; i--) {
+      const bp = bgPulses[i];
+      bp.life -= realDt;
+      if (bp.life <= 0) { bgPulses.splice(i, 1); continue; }
+      const p = 1 - bp.life / bp.maxLife;
+      bp.r = 0.35 + (bp.maxR - 0.35) * (1 - Math.pow(1 - p, 2.2));
+    }
 
     // ---- CHOMP-WARP MONSTER: Active Gulp & Spit-Out Animation! ----
     if (player.swallowState) {
@@ -3819,6 +4156,7 @@
         audio.jumpToBeat(player.x / TILES_PER_BEAT);
         audio.setSpeedScale((player.speedScale || 1.0) * (player.accelTimer > 0 ? 1.28 : 1.0));
         audio.sfxSpit();
+        triggerBgReact('warp', player.x + 0.5, player.y + 0.5, '#f472b6', 'WARP SPIT!');
         shakeMag = Math.max(shakeMag, 8.5);
         camZoomKick = 0.05;
         showToast(`PTOOEY! → ${ex.label || 'WARP SPIT!'}`, 1.45);
@@ -3839,6 +4177,7 @@
     if (activePowerup) {
       activePowerup.timeLeft -= realDt;
       if (activePowerup.timeLeft <= 0) {
+        audio.sfxPowerupEnd();
         clearPowerup();
         updateModeHud(player.mode);
       } else {
@@ -3853,6 +4192,7 @@
       const lastCpX = checkpoints.length ? checkpoints[checkpoints.length - 1].x : 0;
       if (player.x - lastCpX >= 48 && (player.onGround || player.onSurface || player.mode !== 'cube')) {
         checkpoints.push({ x: player.x, y: player.y, mode: player.mode, gravDir: player.gravDir, speedScale: player.speedScale || 1.0 });
+        audio.sfxCheckpoint();
         showToast('AUTO CHECKPOINT', 1.0);
       }
     }
@@ -3920,6 +4260,7 @@
           };
           audio.gulpPaused = true;
           audio.sfxGulp();
+          triggerBgReact('warp', m.x, m.y, '#facc15', 'CHOMP GULP!');
           shakeMag = Math.max(shakeMag, 6);
           camZoomKick = 0.055;
           showToast('CHOMP!! GULP! 👾', 0.5);
@@ -3960,6 +4301,7 @@
         camZoomKick = 0.045;
         shakeMag = Math.max(shakeMag, 5);
         audio.sfxAccel();
+        triggerBgReact('boost', o.x, o.y, '#fb923c', 'TURBO BOOST!');
         spawnParticles(o.x, o.y, 22, ['#fb923c','#facc15','#38bdf8','#fff'], 8.0, 0.44, 0.16);
         orbTriggered = true;
         break;
@@ -3988,6 +4330,7 @@
             player.scaleX = 1.34; player.scaleY = 0.72;
             camZoomKick = 0.03;
             audio.sfxDash();
+            triggerBgReact('boost', o.x, o.y, '#10b981', 'JET DASH!');
             spawnParticles(o.x, o.y, 18, ['#10b981','#fef08a','#34d399','#fff'], 7.0, 0.42, 0.16);
           } else if (isSpiderOrb) {
             doSpiderTeleport();
@@ -4000,6 +4343,7 @@
             player.onGround = false; player.onSurface = false; player.coyote = 0; player.robotBoost = 0;
             player.scaleX = 1.24; player.scaleY = 0.78;
             audio.sfxFlip();
+            triggerBgReact('flip', o.x, o.y, '#22d3ee', 'GRAV FLIP!');
             updateModeHud(player.mode);
             spawnParticles(o.x, o.y, 16, ['#22d3ee','#e879f9','#fff'], 6.2, 0.36, 0.15);
           } else {
@@ -4008,6 +4352,7 @@
             player.onGround = false; player.onSurface = false; player.coyote = 0; player.robotBoost = 0;
             player.scaleX = 0.82; player.scaleY = 1.24;
             audio.sfxOrb();
+            triggerBgReact('jump', o.x, o.y, '#fef08a');
             spawnParticles(o.x, o.y, 14, ['#fef08a','#38bdf8','#fff'], 5.5, 0.35, 0.14);
           }
           orbTriggered = true;
@@ -4045,13 +4390,15 @@
         player.onGround = false; player.onSurface = false; player.coyote = 0; jumpBufferTimer = 0;
         player.scaleX = 0.8; player.scaleY = 1.24;
         audio.sfxJump();
+        triggerBgReact('jump', player.x + 0.5, player.y + 0.2, st.palette.pulse);
         spawnParticles(player.x + 0.35, player.y + (player.gravDir === 1 ? 0.05 : 0.88), 6, puId === 'super_jump' ? ['#4ade80','#fef08a','#fff'] : ['#fff', currentSkin().particleColors[0]], 3.5, 0.25, 0.12);
       } else if (!orbTriggered && puId === 'double_jump' && tappedNow && player.coyote <= 0 && player.airJumpsLeft > 0) {
         // Mid-Air Double Jump!
         player.airJumpsLeft = 0; jumpBufferTimer = 0;
         player.vy = JUMP_VEL * 0.94 * gSqrt * player.gravDir;
         player.scaleX = 0.78; player.scaleY = 1.28;
-        audio.sfxOrb();
+        audio.sfxDoubleJump();
+        triggerBgReact('jump', player.x + 0.5, player.y + 0.35, '#fbbf24');
         spawnParticles(player.x + 0.5, player.y + 0.35, 14, ['#fbbf24','#fef08a','#fff'], 5.2, 0.34, 0.14);
       }
 
@@ -4062,15 +4409,22 @@
         if (player.gravDir === 1) player.vy = Math.max(-cap, player.vy);
         else player.vy = Math.min(cap, player.vy);
         player.gliding = true;
+        audio.sfxGlide();
         if (Math.random() < 0.35) spawnParticles(player.x + 0.3, player.y + 0.5, 1, ['#fde047','#fff'], 1.8, 0.3, 0.11);
       }
       player.y += player.vy * dt;
       if (player.y <= 0) {
-        if (!player.onGround && player.gravDir === 1 && player.vy < -6) { player.scaleX = 1.22; player.scaleY = 0.8; }
+        if (!player.onGround && player.gravDir === 1 && player.vy < -6) {
+          player.scaleX = 1.22; player.scaleY = 0.8;
+          audio.sfxLand(); triggerBgReact('land', player.x + 0.5, 0.1, st.palette.pulse);
+        }
         player.y = 0; player.vy = Math.max(0, player.vy);
         player.onGround = (player.gravDir === 1);
       } else if (player.gravDir === -1 && player.y + 0.92 >= CEIL_Y) {
-        if (!player.onGround && player.vy > 6) { player.scaleX = 1.22; player.scaleY = 0.8; }
+        if (!player.onGround && player.vy > 6) {
+          player.scaleX = 1.22; player.scaleY = 0.8;
+          audio.sfxLand(); triggerBgReact('land', player.x + 0.5, CEIL_Y - 0.1, '#22d3ee');
+        }
         player.y = CEIL_Y - 0.92; player.vy = Math.min(0, player.vy);
         player.onGround = true;
       } else {
@@ -4090,13 +4444,15 @@
         player.vy = ROBOT_JUMP_VEL * jumpBoostMult * gSqrt * player.gravDir; player.robotBoost = ROBOT_BOOST_MAX;
         player.onGround = false; player.onSurface = false; player.coyote = 0; jumpBufferTimer = 0;
         player.scaleX = 0.82; player.scaleY = 1.24;
-        audio.sfxJump();
+        audio.sfxRobotJump();
+        triggerBgReact('jump', player.x + 0.5, player.y + 0.2, '#fde047');
         spawnParticles(player.x + 0.4, player.y + (player.gravDir === 1 ? 0.05 : 0.88), 7, ['#fde047','#fb923c','#fff'], 3.5, 0.25, 0.12);
       } else if (!orbTriggered && puId === 'double_jump' && tappedNow && player.coyote <= 0 && player.airJumpsLeft > 0) {
         player.airJumpsLeft = 0; jumpBufferTimer = 0;
         player.vy = ROBOT_JUMP_VEL * 1.08 * gSqrt * player.gravDir; player.robotBoost = ROBOT_BOOST_MAX * 0.65;
         player.scaleX = 0.8; player.scaleY = 1.26;
-        audio.sfxOrb();
+        audio.sfxDoubleJump();
+        triggerBgReact('jump', player.x + 0.5, player.y + 0.35, '#fbbf24');
         spawnParticles(player.x + 0.5, player.y + 0.35, 14, ['#fbbf24','#fef08a','#fff'], 5.2, 0.34, 0.14);
       }
       if (holdJump && player.robotBoost > 0) {
@@ -4111,14 +4467,21 @@
         if (player.gravDir === 1) player.vy = Math.max(-cap, player.vy);
         else player.vy = Math.min(cap, player.vy);
         player.gliding = true;
+        audio.sfxGlide();
       }
       player.y += player.vy * dt;
       if (player.y <= 0) {
-        if (!player.onGround && player.gravDir === 1 && player.vy < -6) { player.scaleX = 1.2; player.scaleY = 0.82; }
+        if (!player.onGround && player.gravDir === 1 && player.vy < -6) {
+          player.scaleX = 1.2; player.scaleY = 0.82;
+          audio.sfxLand(); triggerBgReact('land', player.x + 0.5, 0.1, '#fde047');
+        }
         player.y = 0; player.vy = Math.max(0, player.vy);
         player.onGround = (player.gravDir === 1);
       } else if (player.gravDir === -1 && player.y + 0.92 >= CEIL_Y) {
-        if (!player.onGround && player.vy > 6) { player.scaleX = 1.2; player.scaleY = 0.82; }
+        if (!player.onGround && player.vy > 6) {
+          player.scaleX = 1.2; player.scaleY = 0.82;
+          audio.sfxLand(); triggerBgReact('land', player.x + 0.5, CEIL_Y - 0.1, '#22d3ee');
+        }
         player.y = CEIL_Y - 0.92; player.vy = Math.min(0, player.vy);
         player.onGround = true;
       } else {
@@ -4146,7 +4509,8 @@
       if (!orbTriggered && tappedNow) {
         player.vy = UFO_HOP_VEL * jumpBoostMult * gSqrt * player.gravDir;
         player.scaleX = 1.24; player.scaleY = 0.80;
-        audio.sfxJump();
+        audio.sfxUfoHop();
+        triggerBgReact('jump', player.x + 0.5, player.y + 0.4, '#f97316');
         spawnParticles(player.x + 0.5, player.y + (player.gravDir === 1 ? 0.1 : 0.82), 8, ['#f97316','#fef08a','#fff'], 4.2, 0.28, 0.13);
       }
       player.vy -= UFO_GRAVITY * gScale * player.gravDir * dt;
@@ -4161,6 +4525,11 @@
       player.rot += (-Math.max(-0.4, Math.min(0.4, player.vy * 0.032)) - player.rot) * Math.min(1, dt * 14);
 
     } else if (player.mode === 'wave') {
+      if (bgReact.prevWaveUp !== null && bgReact.prevWaveUp !== holdJump) {
+        audio.sfxWaveTurn(holdJump);
+        triggerBgReact('jump', player.x + 0.5, player.y + 0.45, '#06b6d4');
+      }
+      bgReact.prevWaveUp = holdJump;
       player.vy = holdJump ? (vx * WAVE_SLOPE) : (-vx * WAVE_SLOPE);
       player.y += player.vy * dt;
       if (player.y <= 0) { player.y = 0; player.vy = 0; player.onGround = true; }
@@ -4179,6 +4548,7 @@
         player.onSurface = false; player.coyote = 0; jumpBufferTimer = 0;
         player.scaleX = 1.2; player.scaleY = 0.82;
         audio.sfxFlip();
+        triggerBgReact('flip', player.x + 0.5, player.y + 0.45, '#a855f7', 'FLIP!');
         updateModeHud(player.mode);
         spawnParticles(player.x + 0.5, player.y + 0.45, 9, ['#a855f7','#e9d5ff','#fff'], 4.5, 0.3, 0.13);
       } else if (!orbTriggered && puId === 'double_jump' && tappedNow && player.coyote <= 0 && player.airJumpsLeft > 0) {
@@ -4187,7 +4557,8 @@
         player.gravDir = -player.gravDir;
         player.vy = -player.gravDir * 4.8 * gSqrt;
         player.scaleX = 1.24; player.scaleY = 0.78;
-        audio.sfxFlip();
+        audio.sfxDoubleJump();
+        triggerBgReact('flip', player.x + 0.5, player.y + 0.45, '#fbbf24', 'AIR FLIP!');
         updateModeHud(player.mode);
         spawnParticles(player.x + 0.5, player.y + 0.45, 16, ['#fbbf24','#22d3ee','#fff'], 5.8, 0.36, 0.15);
       }
@@ -4278,7 +4649,8 @@
             player.vy = -meta.gravDir * 5.2 * gSqrt;
             player.onGround = false; player.onSurface = false; player.coyote = 0; player.robotBoost = 0;
             player.scaleX = 1.28; player.scaleY = 0.76;
-            audio.sfxFlip();
+            audio.sfxPortal('grav', pt.mode);
+            triggerBgReact('flip', player.x + 0.5, player.y + 0.5, meta.color, meta.label);
             showToast(meta.gravDir === -1 ? 'UPSIDE-DOWN GRAVITY ↑!' : 'NORMAL GRAVITY ↓!', 1.3);
             updateModeHud(player.mode);
             spawnParticles(player.x + 0.5, player.y + 0.5, 22, [meta.color, meta.light, '#fff'], 7, 0.45, 0.16);
@@ -4288,7 +4660,8 @@
           audio.setSpeedScale(meta.speedScale * (player.accelTimer > 0 ? 1.28 : 1.0));
           player.scaleX = 1.24; player.scaleY = 0.82;
           camZoomKick = 0.03;
-          audio.sfxPortal();
+          audio.sfxPortal('speed', pt.mode);
+          triggerBgReact('boost', player.x + 0.5, player.y + 0.5, meta.color, meta.label);
           showToast(`SPEED ${meta.label}!`, 1.2);
           updateModeHud(player.mode);
           spawnParticles(player.x + 0.5, player.y + 0.5, 18, [meta.color, meta.light, '#fff'], 7, 0.4, 0.15);
@@ -4299,9 +4672,11 @@
           player.robotBoost = 0;
           player.rot = 0;
           player.airJumpsLeft = 1;
+          bgReact.prevWaveUp = null;
           player.scaleX = 1.3; player.scaleY = 0.78;
           camZoomKick = 0.032;
-          audio.sfxPortal();
+          audio.sfxPortal('mode', pt.mode);
+          triggerBgReact('portal', player.x + 0.5, player.y + 0.5, meta.color, `${meta.label} MODE!`);
           showToast(`${meta.label} MODE!`, 1.3);
           updateModeHud(pt.mode);
           spawnParticles(player.x + 0.5, player.y + 0.5, 22, [meta.color, meta.light, '#fff'], 7, 0.45, 0.16);
@@ -4324,6 +4699,7 @@
           player.vy = (pd.flip ? -10.5 : 10.5) * gSqrt;
           player.scaleX = 1.26; player.scaleY = 0.76;
           audio.sfxFlip();
+          triggerBgReact('flip', pd.x + 0.5, pd.y, '#22d3ee', 'FLIP PAD!');
           updateModeHud(player.mode);
           spawnParticles(pd.x + 0.5, pd.flip ? pd.y - 0.2 : pd.y + 0.25, 18, ['#22d3ee','#fef08a','#fff'], 6.5, 0.4, 0.15);
         } else if (pd.kind === 'accel') {
@@ -4335,13 +4711,15 @@
           camZoomKick = 0.045;
           shakeMag = Math.max(shakeMag, 5);
           audio.sfxAccel();
+          triggerBgReact('boost', pd.x + 0.7, pd.y, '#fb923c', 'ACCEL RAMP!');
           spawnParticles(pd.x + 0.7, pd.flip ? pd.y - 0.2 : pd.y + 0.28, 24, ['#fb923c','#facc15','#38bdf8','#fff'], 8.2, 0.46, 0.17);
         } else {
           const dir = pd.flip ? -1 : 1;
           const mult = pd.kind === 'super' ? 1.10 : (pd.flip ? 0.86 : 1.0);
           player.vy = dir * PAD_VEL * mult * gSqrt;
           player.scaleX = 0.72; player.scaleY = 1.38;
-          audio.sfxPad();
+          audio.sfxPad(pd.kind);
+          triggerBgReact('boost', pd.x + 0.5, pd.y, pd.kind === 'super' ? '#10b981' : '#f472b6', pd.kind === 'super' ? 'MEGA PAD!' : 'BOUNCE!');
           spawnParticles(pd.x + 0.5, pd.flip ? pd.y - 0.2 : pd.y + 0.25, pd.kind === 'super' ? 22 : 16, pd.kind === 'super' ? ['#10b981','#fef08a','#34d399','#fff'] : ['#f472b6','#fef08a','#fff'], 7.0, 0.42, 0.15);
         }
       }
@@ -4365,7 +4743,8 @@
         player.dashTimer = Math.max(player.dashTimer, 0.72);
         shakeMag = Math.max(shakeMag, 7.5);
         camZoomKick = 0.036;
-        audio.sfxDash();
+        audio.sfxSmash();
+        triggerBgReact('smash', bl.x + bl.w * 0.5, bot + bl.h * 0.5, '#34d399', 'SMASH +500!');
         spawnParticles(bl.x + bl.w * 0.5, bot + bl.h * 0.5, 24, ['#34d399','#fef08a','#f472b6','#38bdf8','#fff'], 8.2, 0.52, 0.18);
         continue;
       }
@@ -4381,7 +4760,8 @@
           player.vy = bumperVel;
           player.onGround = false; player.onSurface = false; player.coyote = 0; player.airJumpsLeft = 1;
           player.scaleX = 0.78; player.scaleY = 1.28;
-          audio.sfxPad();
+          audio.sfxBumper();
+          triggerBgReact('bumper', player.x + 0.5, top + 0.1, '#facc15', 'BUMPER +250!');
           spawnParticles(player.x + 0.5, top + 0.1, 14, ['#f472b6','#facc15','#38bdf8','#fff'], 6.0, 0.35, 0.14);
           continue;
         }
@@ -4392,6 +4772,7 @@
         }
         if ((player.mode === 'cube' || player.mode === 'robot') && !player.onGround && player.vy < -6) {
           player.scaleX = 1.2; player.scaleY = 0.82;
+          audio.sfxLand(); triggerBgReact('land', player.x + 0.5, top, st.palette.pulse);
         }
         player.y = top; player.vy = 0;
         if (player.gravDir === 1) { player.onGround = true; player.onSurface = true; player.airJumpsLeft = 1; }
@@ -4414,7 +4795,8 @@
           player.vy = -bumperVel;
           player.onGround = false; player.onSurface = false; player.coyote = 0; player.airJumpsLeft = 1;
           player.scaleX = 0.78; player.scaleY = 1.28;
-          audio.sfxPad();
+          audio.sfxBumper();
+          triggerBgReact('bumper', player.x + 0.5, bot - 0.1, '#facc15', 'BUMPER +250!');
           spawnParticles(player.x + 0.5, bot - 0.1, 14, ['#f472b6','#facc15','#38bdf8','#fff'], 6.0, 0.35, 0.14);
           continue;
         }
@@ -4438,7 +4820,8 @@
         player.vy = dir * bumperVel;
         player.onGround = false; player.onSurface = false; player.coyote = 0; player.airJumpsLeft = 1;
         player.scaleX = 0.76; player.scaleY = 1.3;
-        audio.sfxPad();
+        audio.sfxBumper();
+        triggerBgReact('bumper', player.x + 0.5, dir === 1 ? top + 0.1 : bot - 0.1, '#facc15', 'BUMPER +250!');
         spawnParticles(player.x + 0.5, dir === 1 ? top + 0.1 : bot - 0.1, 16, ['#f472b6','#facc15','#38bdf8','#fff'], 6.5, 0.36, 0.15);
         continue;
       }
@@ -4487,7 +4870,9 @@
       }
       if (distSq <= coinRad * coinRad) {
         cn.collected = true; collectedCoins[cn.idx] = true; updateBadgeHud();
-        audio.sfxCoin(); showToast(`BADGE ${cn.idx + 1}/3!`, 1.2);
+        audio.sfxCoin(cn.idx);
+        triggerBgReact('coin', cn.x, cn.y, '#facc15', `BADGE ${cn.idx + 1}/3!`);
+        showToast(`BADGE ${cn.idx + 1}/3!`, 1.2);
         spawnParticles(cn.x, cn.y, 18, ['#fef08a','#facc15','#fff','#fb923c'], 6, 0.45, 0.15);
       }
     }
@@ -4497,6 +4882,12 @@
     camY += (targetCamY - camY) * Math.min(1, realDt * 6.5);
 
     const pct = Math.min(100, Math.max(0, (player.x / finishX) * 100));
+    const ms = pct >= 75 ? 75 : (pct >= 50 ? 50 : (pct >= 25 ? 25 : 0));
+    if (ms > bgReact.lastMilestone) {
+      bgReact.lastMilestone = ms;
+      audio.sfxMilestone(ms);
+      triggerBgReact('coin', player.x + 0.5, player.y + 1.0, '#38bdf8', `${ms}% CLEAR!`);
+    }
     $('hud-pct').textContent = Math.floor(pct) + '%';
     $('hud-fill').style.width = pct.toFixed(1) + '%';
 
@@ -5384,455 +5775,910 @@
     }
   }
 
-  function drawBackground(st, camX, beatPhase, nowSec) {
-    const p = st.palette, b = st.biome;
-    const beatBump = Math.pow(Math.max(0, 1 - beatPhase * 1.9), 2);
-
-    const skyGrad = ctx.createLinearGradient(0, -tileSize * 2, 0, groundYpx + tileSize);
-    skyGrad.addColorStop(0, p.skyTop); skyGrad.addColorStop(1, p.skyBot);
-    ctx.fillStyle = skyGrad; ctx.fillRect(-tileSize, -tileSize * 2, viewW + tileSize * 2, viewH + tileSize * 4);
-
-    // ---- GEOMETRY DASH DIAGONAL PULSING SKY BANDS & ROTATING STARBURST ----
+  function drawBgShockwaves(camX, nowSec) {
+    if (!bgPulses.length) return;
     ctx.save();
-    const stripeSpan = tileSize * 3.4;
-    const stripeOff = -((camX * 0.06 * tileSize) % stripeSpan);
-    ctx.fillStyle = `rgba(255, 255, 255, ${0.045 + beatBump * 0.04})`;
-    for (let sx = stripeOff - stripeSpan * 2; sx < viewW + stripeSpan * 2; sx += stripeSpan) {
-      ctx.beginPath();
-      ctx.moveTo(sx, -tileSize * 2);
-      ctx.lineTo(sx + stripeSpan * 0.45, -tileSize * 2);
-      ctx.lineTo(sx - tileSize * 2.2 + stripeSpan * 0.45, groundYpx);
-      ctx.lineTo(sx - tileSize * 2.2, groundYpx);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    // Giant Rotating Geometric GD Starburst / Sun-Gear in upper right sky!
-    const starX = viewW * 0.86, starY = groundYpx * 0.22, starR = tileSize * (1.28 + beatBump * 0.14);
-    ctx.save();
-    ctx.translate(starX, starY);
-    ctx.rotate(nowSec * 0.45);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.26)';
-    ctx.lineWidth = Math.max(2.5, tileSize * 0.045);
-    ctx.beginPath();
-    for (let k = 0; k < 16; k++) {
-      const a = (k / 16) * Math.PI * 2;
-      const rr = k % 2 === 0 ? starR : starR * 0.56;
-      if (k === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
-      else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
-    }
-    ctx.closePath();
-    ctx.stroke();
-    ctx.beginPath(); ctx.arc(0, 0, starR * 0.34, 0, Math.PI * 2); ctx.stroke();
-    ctx.restore();
-
-    // Blocky Stepped GD Pixel-Mountains silhouette layer (fills mid-sky depth, smooth parallax!)
-    const mSpan = tileSize * 9.5;
-    const mScroll = camX * 0.11 * tileSize;
-    const mBase = Math.floor(mScroll / mSpan) - 1;
-    const mCount = Math.ceil(viewW / mSpan) + 3;
-    ctx.fillStyle = p.hillFar;
-    ctx.globalAlpha = 0.42;
-    for (let mi = 0; mi < mCount; mi++) {
-      const idx = mBase + mi;
-      const mx = idx * mSpan - mScroll;
-      const steps = [1.4, 2.5, 3.6, 4.4, 3.8, 2.9, 1.8];
-      const sw = mSpan / steps.length;
-      for (let s = 0; s < steps.length; s++) {
-        const sh = steps[s] * tileSize * (0.85 + 0.15 * Math.sin(idx * 2.1 + s * 1.3));
-        ctx.fillRect(mx + s * sw, groundYpx - sh, sw + 1, sh);
+    for (const bp of bgPulses) {
+      const a = Math.max(0, bp.life / bp.maxLife);
+      const sx = worldToScreenX(bp.wx, camX);
+      const sy = worldToScreenY(bp.wy);
+      const rad = bp.r * tileSize;
+      ctx.globalAlpha = a * 0.55;
+      ctx.strokeStyle = bp.color;
+      ctx.lineWidth = Math.max(2, tileSize * (bp.kind === 'burst' ? 0.11 : 0.065) * a);
+      if (bp.kind === 'ripple') {
+        ctx.beginPath();
+        ctx.ellipse(sx, groundYpx - 2, rad * 1.35, rad * 0.24, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (bp.kind === 'warp') {
+        // Horizontal + vertical cosmic warp cross-wave!
+        ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = a * 0.34;
+        ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(viewW, sy); ctx.stroke();
+      } else if (bp.kind === 'star') {
+        ctx.save(); ctx.translate(sx, sy); ctx.rotate(nowSec * 3.5);
+        ctx.beginPath();
+        for (let k = 0; k < 10; k++) {
+          const ang = (k / 10) * Math.PI * 2;
+          const rr = k % 2 === 0 ? rad : rad * 0.45;
+          if (k === 0) ctx.moveTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
+          else ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
+        }
+        ctx.closePath(); ctx.stroke();
+        ctx.restore();
+      } else {
+        ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI * 2); ctx.stroke();
+        if (bp.kind === 'burst') {
+          ctx.globalAlpha = a * 0.25;
+          ctx.beginPath(); ctx.arc(sx, sy, rad * 0.65, 0, Math.PI * 2); ctx.stroke();
+        }
       }
     }
-    ctx.globalAlpha = 1;
-
-    // Fluffy Glowing GD Clouds drifting smoothly in upper sky (zero jitter!)
-    const cSpan = tileSize * 7.8;
-    const cScroll = camX * 0.09 * tileSize + nowSec * 10;
-    const cBase = Math.floor(cScroll / cSpan) - 1;
-    const cCount = Math.ceil(viewW / cSpan) + 3;
-    for (let ci = 0; ci < cCount; ci++) {
-      const idx = cBase + ci;
-      const cx = idx * cSpan - cScroll;
-      const lane = ((idx % 3) + 3) % 3;
-      const cy = groundYpx * (0.16 + lane * 0.075);
-      const cr = tileSize * (0.39 + ((((idx * 7) % 3) + 3) % 3) * 0.04);
-      ctx.fillStyle = (b === 'ember' || b === 'magnet_lab' || b === 'moon_space' || b === 'pinball')
-        ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.44)';
-      ctx.beginPath();
-      ctx.arc(cx, cy, cr, 0, Math.PI * 2);
-      ctx.arc(cx + cr * 0.9, cy - cr * 0.25, cr * 1.15, 0, Math.PI * 2);
-      ctx.arc(cx + cr * 1.85, cy, cr * 0.85, 0, Math.PI * 2);
-      ctx.fill();
-    }
     ctx.restore();
+  }
 
-    // Sun / Moon
-    const sunX = viewW * 0.78, sunY = groundYpx * 0.24, sunR = tileSize * (1.2 + beatBump * 0.1);
-    const sg = ctx.createRadialGradient(sunX, sunY, sunR*0.15, sunX, sunY, sunR*2.9);
-    sg.addColorStop(0, p.sun); sg.addColorStop(0.4, p.sun + '66'); sg.addColorStop(1, p.sun + '00');
-    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sunX, sunY, sunR*2.9, 0, Math.PI*2); ctx.fill();
+  function drawBackground(st, camX, beatPhase, nowSec, beatNow = 0) {
+    const p = st.palette, b = st.biome;
+    const beatBump = Math.pow(Math.max(0, 1 - beatPhase * 1.9), 2);
+    const tr = TRACKS[st.id];
+    const inDrop = gameState === 'playing' && tr && beatNow >= tr.dropStartBeat && beatNow < tr.dropEndBeat;
+    const dropGlow = inDrop ? 1 : 0;
+    const en = bgReact.energy;
+    const jp = bgReact.jumpPop;
+    const fs = bgReact.flipSpin;
+    const er = bgReact.erupt;
+    const pol = bgReact.polarity;
+    const pyNorm = player ? Math.max(0, Math.min(1, player.y / CEIL_Y)) : 0.24;
+    const playerScrX = player ? worldToScreenX(player.x + 0.5, camX) : viewW * 0.25;
+    const playerScrY = player ? worldToScreenY(player.y + 0.5) : groundYpx - tileSize;
 
-    // Stage 1 iconic Bikini Bottom sky flowers (smooth stable parallax!)
-    if (b === 'meadow') {
-      const fSpan = tileSize * 8;
-      const fScroll = camX * 0.08 * tileSize;
-      const fBase = Math.floor(fScroll / fSpan) - 1;
-      const fCount = Math.ceil(viewW / fSpan) + 3;
+    // Base Sky Gradient (pulses brighter on Dubstep Drop & high energy!)
+    const skyGrad = ctx.createLinearGradient(0, -tileSize * 2, 0, groundYpx + tileSize);
+    skyGrad.addColorStop(0, p.skyTop);
+    skyGrad.addColorStop(1, p.skyBot);
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(-tileSize, -tileSize * 2, viewW + tileSize * 2, viewH + tileSize * 4);
+
+    if (dropGlow || en > 0.35) {
       ctx.save();
+      const pulseA = (dropGlow ? 0.08 + beatBump * 0.09 : 0) + en * 0.06;
+      const dg = ctx.createRadialGradient(playerScrX, playerScrY, tileSize * 0.5, playerScrX, playerScrY, Math.max(viewW, viewH) * 0.78);
+      dg.addColorStop(0, p.pulse + Math.round(Math.min(0.45, pulseA * 2.2) * 255).toString(16).padStart(2, '0'));
+      dg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = dg;
+      ctx.fillRect(-tileSize, -tileSize * 2, viewW + tileSize * 2, viewH + tileSize * 4);
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // WORLD 1: BIKINI BOTTOM MEADOW — Cartoon Underwater Sky, Winking Sun,
+    // Jumping Jellyfish, Squidward's Tiki, Pineapple House & Cheering Friends!
+    // =========================================================================
+    if (b === 'meadow') {
+      ctx.save();
+      // Undulating sunlit ocean surface shimmer at very top
+      ctx.fillStyle = `rgba(186, 230, 253, ${0.22 + beatBump * 0.14})`;
+      ctx.beginPath();
+      ctx.moveTo(0, -tileSize);
+      for (let x = 0; x <= viewW + 40; x += 40) {
+        const wy = tileSize * 0.45 + Math.sin(x * 0.015 + nowSec * 2.8) * tileSize * 0.16 + beatBump * 5;
+        ctx.lineTo(x, wy);
+      }
+      ctx.lineTo(viewW + 40, -tileSize);
+      ctx.closePath(); ctx.fill();
+
+      // Smiling Interactive Cartoon Sun (winks & grins bigger whenever YOU jump!)
+      const sunX = viewW * 0.82, sunY = groundYpx * 0.22 - jp * tileSize * 0.18;
+      const sunR = tileSize * (1.02 + beatBump * 0.12 + jp * 0.14);
+      ctx.save(); ctx.translate(sunX, sunY);
+      ctx.rotate(nowSec * (0.35 + en * 0.6));
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.36)';
+      for (let k = 0; k < 12; k++) {
+        const a = (k / 12) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a - 0.14) * sunR * 0.92, Math.sin(a - 0.14) * sunR * 0.92);
+        ctx.lineTo(Math.cos(a) * sunR * (1.58 + beatBump * 0.2), Math.sin(a) * sunR * (1.58 + beatBump * 0.2));
+        ctx.lineTo(Math.cos(a + 0.14) * sunR * 0.92, Math.sin(a + 0.14) * sunR * 0.92);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+      ctx.fillStyle = '#fde047'; ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(sunX, sunY, sunR * 0.78, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Cute cartoon eyes (wink on jumpPop!) & smile
+      ctx.fillStyle = '#78350f'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(sunX - sunR * 0.24, sunY - sunR * 0.1, sunR * 0.09, 0, Math.PI * 2); ctx.fill();
+      if (jp > 0.3) {
+        ctx.beginPath(); ctx.arc(sunX + sunR * 0.24, sunY - sunR * 0.06, sunR * 0.11, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.arc(sunX + sunR * 0.24, sunY - sunR * 0.1, sunR * 0.09, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.beginPath(); ctx.arc(sunX, sunY + sunR * 0.06, sunR * (0.28 + jp * 0.07), 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+
+      // Multi-Color Iconic Bikini Bottom Sky Flowers (stable integer index!)
+      const flCols = ['rgba(244,114,182,0.34)', 'rgba(250,204,21,0.34)', 'rgba(192,132,252,0.34)', 'rgba(74,222,128,0.32)', 'rgba(255,255,255,0.34)'];
+      const fSpan = tileSize * 6.8, fScroll = camX * 0.09 * tileSize;
+      const fBase = Math.floor(fScroll / fSpan) - 1, fCount = Math.ceil(viewW / fSpan) + 3;
       for (let fi = 0; fi < fCount; fi++) {
         const idx = fBase + fi;
         const fx = idx * fSpan - fScroll + fSpan * 0.45;
-        const fy = groundYpx * 0.28 + Math.sin(idx * 1.7) * tileSize * 0.55;
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.26)';
+        const fy = groundYpx * (0.22 + (((idx % 3) + 3) % 3) * 0.12) + Math.sin(nowSec * 1.2 + idx) * tileSize * 0.12;
+        const fr = tileSize * (0.42 + beatBump * 0.05);
+        ctx.fillStyle = flCols[((idx % flCols.length) + flCols.length) % flCols.length];
         for (let k = 0; k < 5; k++) {
-          const a = (k / 5) * Math.PI * 2 + nowSec * 0.15;
-          ctx.beginPath(); ctx.ellipse(fx + Math.cos(a)*tileSize*0.48, fy + Math.sin(a)*tileSize*0.48, tileSize*0.36, tileSize*0.2, a, 0, Math.PI*2); ctx.fill();
+          const a = (k / 5) * Math.PI * 2 + nowSec * (0.25 + en * 0.5) * (idx % 2 === 0 ? 1 : -1);
+          ctx.beginPath(); ctx.ellipse(fx + Math.cos(a) * fr, fy + Math.sin(a) * fr, fr * 0.78, fr * 0.44, a, 0, Math.PI * 2); ctx.fill();
         }
+        ctx.fillStyle = 'rgba(255,255,255,0.36)';
+        ctx.beginPath(); ctx.arc(fx, fy, fr * 0.34, 0, Math.PI * 2); ctx.fill();
       }
-      ctx.restore();
-    }
 
-    if (b === 'axolotl_lagoon' || b === 'coral_abyss') {
-      ctx.save();
-      for (let i = 0; i < 5; i++) {
-        const rx = ((i * 260 - camX * 14) % (viewW + 240) + (viewW + 240)) % (viewW + 240) - 100;
-        ctx.fillStyle = b === 'axolotl_lagoon' ? 'rgba(255,255,255,0.12)' : 'rgba(103,232,249,0.08)';
-        ctx.beginPath(); ctx.moveTo(rx, 0); ctx.lineTo(rx + tileSize*1.3, 0); ctx.lineTo(rx + tileSize*3.1, groundYpx); ctx.lineTo(rx + tileSize*1.1, groundYpx); ctx.closePath(); ctx.fill();
-      }
-      ctx.restore();
-    }
-
-    // Midground Biome Props
-    if (b === 'moon_space') {
-      // Stage 11: Twinkling Stars, Ringed Pastel Saturn, Glowing Earth & Floating Moon-Hamster!
-      ctx.save();
-      for (let i = 0; i < 36; i++) {
-        const sx = ((i * 137 - camX * 4) % viewW + viewW) % viewW;
-        const sy = (i * 73) % (groundYpx * 0.82);
-        const tw = 0.4 + Math.abs(Math.sin(nowSec * 2.5 + i)) * 0.6;
-        ctx.fillStyle = `rgba(255,255,255,${tw})`;
-        ctx.beginPath(); ctx.arc(sx, sy, 1.4 + (i % 3) * 0.8, 0, Math.PI * 2); ctx.fill();
-      }
-      // Ringed Saturn planet
-      const satX = viewW * 0.24, satY = groundYpx * 0.26, satR = tileSize * 1.15;
-      ctx.fillStyle = '#fbbf24';
-      ctx.beginPath(); ctx.arc(satX, satY, satR, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = Math.max(4, tileSize * 0.16);
-      ctx.beginPath(); ctx.ellipse(satX, satY, satR * 1.95, satR * 0.44, -0.26, 0, Math.PI * 2); ctx.stroke();
-      // Floating Zero-G Astronaut Hamster bobbing in space!
-      const hx = ((viewW * 0.56 - camX * 6) % (viewW + 120) + (viewW + 120)) % (viewW + 120) - 60;
-      const hy = groundYpx * 0.36 + Math.sin(nowSec * 1.8) * tileSize * 0.5;
-      ctx.strokeStyle = 'rgba(186,230,253,0.75)'; ctx.lineWidth = 3;
-      ctx.fillStyle = 'rgba(186,230,253,0.18)';
-      ctx.beginPath(); ctx.arc(hx, hy, tileSize * 0.72, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      drawCharacterCube(ctx, hx, hy, tileSize * 0.82, 'hamster', Math.sin(nowSec * 1.4) * 0.22, 1, 1, 'cube', nowSec, 0, 1);
-      ctx.restore();
-
-    } else if (b === 'pinball') {
-      // Stage 12: Giant Illuminated Arcade Pinball Table Bumpers & Bonus Rings!
-      const span = tileSize * 10, off = -((camX * 0.2 * tileSize) % span);
-      ctx.save();
-      for (let x = off - span; x <= viewW + span; x += span) {
-        const bx = x + span * 0.5, by = groundYpx * 0.42, br = tileSize * (1.55 + beatBump * 0.16);
-        // Outer flashing halo
-        ctx.fillStyle = 'rgba(250,204,21,0.18)';
-        ctx.beginPath(); ctx.arc(bx, by, br * 1.35, 0, Math.PI * 2); ctx.fill();
-        // Poké-Pinball bumper circle
-        ctx.fillStyle = 'rgba(239,68,68,0.45)';
-        ctx.beginPath(); ctx.arc(bx, by, br, Math.PI, 0); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = 'rgba(248,250,252,0.35)';
-        ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = '#facc15'; ctx.font = `900 ${Math.round(tileSize*0.55)}px "Trebuchet MS", sans-serif`;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('2×', bx, by);
-      }
-      ctx.restore();
-
-    } else if (b === 'gravity_reef') {
-      // Stage 13: Rotating Bioluminescent Whirlpool Gravity Vortex Rings!
-      const span = tileSize * 10.5, off = -((camX * 0.18 * tileSize) % span);
-      ctx.save();
-      for (let x = off - span; x <= viewW + span; x += span) {
-        const vx = x + span * 0.5, vy = groundYpx * 0.46;
-        ctx.save(); ctx.translate(vx, vy); ctx.rotate(nowSec * 0.7);
-        for (let r = 1; r <= 3; r++) {
-          ctx.strokeStyle = r % 2 ? 'rgba(94,234,212,0.38)' : 'rgba(196,181,253,0.38)';
-          ctx.lineWidth = 3.5; ctx.setLineDash([16, 10]);
-          ctx.beginPath(); ctx.arc(0, 0, tileSize * (0.85 * r + beatBump * 0.12), 0, Math.PI * 2); ctx.stroke();
-        }
-        ctx.setLineDash([]);
-        ctx.restore();
-      }
-      ctx.restore();
-
-    } else if (b === 'jellyfish_jam') {
-      // Stage 14: Sweeping Neon Disco Spotlights & Floating Pink Jellyfish!
-      ctx.save();
-      for (let i = 0; i < 4; i++) {
-        const lx = viewW * (0.15 + i * 0.24);
-        const swing = Math.sin(nowSec * 2.4 + i * 1.4) * viewW * 0.14;
-        ctx.fillStyle = i % 2 ? 'rgba(244,114,182,0.13)' : 'rgba(56,189,248,0.13)';
-        ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx + swing - tileSize*1.8, groundYpx); ctx.lineTo(lx + swing + tileSize*1.8, groundYpx); ctx.closePath(); ctx.fill();
-      }
-      const span = tileSize * 8.5, off = -((camX * 0.22 * tileSize) % span);
-      for (let x = off - span; x <= viewW + span; x += span) {
-        const jx = x + span * 0.5, jy = groundYpx * 0.35 + Math.sin(nowSec * 3.2 + x) * tileSize * 0.55;
-        const jr = tileSize * (0.72 + beatBump * 0.12);
-        ctx.fillStyle = 'rgba(244,114,182,0.58)';
-        ctx.beginPath(); ctx.arc(jx, jy, jr, Math.PI, 0); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.4;
-        for (let t = -2; t <= 2; t++) {
-          ctx.beginPath(); ctx.moveTo(jx + t*jr*0.32, jy);
-          ctx.quadraticCurveTo(jx + t*jr*0.32 + Math.sin(nowSec*6 + t)*7, jy + jr*0.8, jx + t*jr*0.32, jy + jr*1.5);
+      // Interactive Dancing Bikini Jellyfish (leap higher & glow gold when YOU jump!)
+      const jSpan = tileSize * 8.6, jScroll = camX * 0.18 * tileSize + nowSec * 14;
+      const jBase = Math.floor(jScroll / jSpan) - 1, jCount = Math.ceil(viewW / jSpan) + 3;
+      for (let ji = 0; ji < jCount; ji++) {
+        const idx = jBase + ji;
+        const jx = idx * jSpan - jScroll + jSpan * 0.5;
+        const jy = groundYpx * (0.34 + (((idx * 3) % 3) + 3) % 3 * 0.09) + Math.sin(nowSec * 3.0 + idx * 1.7) * tileSize * 0.36 - jp * tileSize * 0.48;
+        const jr = tileSize * (0.48 + beatBump * 0.08 + jp * 0.09);
+        ctx.fillStyle = (idx % 3 === 0 || inDrop) ? 'rgba(244,114,182,0.72)' : 'rgba(192,132,252,0.68)';
+        ctx.strokeStyle = jp > 0.35 ? '#fef08a' : 'rgba(255,255,255,0.7)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(jx, jy, jr, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.5)';
+        ctx.beginPath(); ctx.arc(jx - jr * 0.25, jy - jr * 0.42, jr * 0.18, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(251,113,133,0.75)'; ctx.lineWidth = 2.2;
+        for (let t = -1; t <= 1; t++) {
+          ctx.beginPath(); ctx.moveTo(jx + t * jr * 0.38, jy);
+          ctx.quadraticCurveTo(jx + t * jr * 0.38 + Math.sin(nowSec * 7 + t + idx) * 9, jy + jr * 0.7, jx + t * jr * 0.38, jy + jr * 1.35);
           ctx.stroke();
         }
       }
+
+      // Soft Sandy Seafloor Hills (far & near, integer-indexed!)
+      const hSpan = tileSize * 8.5, hScroll = camX * 0.16 * tileSize;
+      const hBase = Math.floor(hScroll / hSpan) - 1, hCount = Math.ceil(viewW / hSpan) + 3;
+      ctx.fillStyle = p.hillFar; ctx.beginPath(); ctx.moveTo(-tileSize, groundYpx);
+      for (let hi = 0; hi < hCount; hi++) {
+        const idx = hBase + hi, hx = idx * hSpan - hScroll;
+        const peak = 2.4 + ((((idx * 5) % 3) + 3) % 3) * 0.55 + beatBump * 0.18;
+        ctx.quadraticCurveTo(hx + hSpan * 0.5, groundYpx - tileSize * peak, hx + hSpan, groundYpx - tileSize * 0.45);
+      }
+      ctx.lineTo(viewW + tileSize, groundYpx); ctx.closePath(); ctx.fill();
+
+      const nSpan = tileSize * 6.0, nScroll = camX * 0.28 * tileSize;
+      const nBase = Math.floor(nScroll / nSpan) - 1, nCount = Math.ceil(viewW / nSpan) + 3;
+      ctx.fillStyle = p.hillNear; ctx.beginPath(); ctx.moveTo(-tileSize, groundYpx);
+      for (let ni = 0; ni < nCount; ni++) {
+        const idx = nBase + ni, nx = idx * nSpan - nScroll;
+        ctx.quadraticCurveTo(nx + nSpan * 0.5, groundYpx - tileSize * (1.55 + beatBump * 0.14), nx + nSpan, groundYpx - tileSize * 0.15);
+      }
+      ctx.lineTo(viewW + tileSize, groundYpx); ctx.closePath(); ctx.fill();
+
+      // Bikini Bottom Neighborhood: Patrick's Rock + Squidward's Tiki Head + SpongeBob's Pineapple + Interactive Cheering Duo!
+      const vSpan = tileSize * 18.5, vScroll = camX * 0.36 * tileSize;
+      const vBase = Math.floor(vScroll / vSpan) - 1, vCount = Math.ceil(viewW / vSpan) + 3;
+      ctx.globalAlpha = 0.94;
+      for (let vi = 0; vi < vCount; vi++) {
+        const idx = vBase + vi, bx = idx * vSpan - vScroll;
+        // 1. Patrick's Rock (lid tilts open excitedly on boosts / drops!)
+        const rx = bx + vSpan * 0.14, rr = tileSize * 1.45;
+        ctx.save();
+        const rockLift = (er * 0.45 + (inDrop ? beatBump * 0.22 : 0));
+        ctx.translate(rx - rr, groundYpx); ctx.rotate(-rockLift);
+        ctx.fillStyle = '#78350f'; ctx.strokeStyle = '#451a03'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(rr, 0, rr, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(rr, -rr); ctx.lineTo(rr, -rr - tileSize * 0.55); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(rr - tileSize * 0.3, -rr - tileSize * 0.4); ctx.lineTo(rr + tileSize * 0.3, -rr - tileSize * 0.4); ctx.stroke();
+        ctx.restore();
+
+        // 2. Squidward's Easter-Island Tiki House!
+        const tx = bx + vSpan * 0.48, tw = tileSize * 1.65, th = tileSize * 3.15;
+        ctx.fillStyle = '#1e3a5f'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3;
+        roundRectPath(ctx, tx - tw * 0.46, groundYpx - th, tw * 0.92, th, tileSize * 0.22); ctx.fill(); ctx.stroke();
+        ctx.fillRect(tx - tw * 0.62, groundYpx - th * 0.58, tw * 0.18, th * 0.26);
+        ctx.fillRect(tx + tw * 0.44, groundYpx - th * 0.58, tw * 0.18, th * 0.26);
+        // Tiki brow + glowing porthole eyes + long nose!
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(tx - tw * 0.42, groundYpx - th * 0.78 - beatBump * 3, tw * 0.84, tileSize * 0.22);
+        [-0.22, 0.22].forEach(ex => {
+          ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(tx + tw * ex, groundYpx - th * 0.58, tileSize * 0.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        });
+        ctx.fillStyle = '#334155'; ctx.fillRect(tx - tileSize * 0.16, groundYpx - th * 0.65, tileSize * 0.32, tileSize * 1.05);
+
+        // 3. SpongeBob's Pineapple House!
+        const px = bx + vSpan * 0.80, pw = tileSize * 2.0, ph = tileSize * 2.95;
+        ctx.fillStyle = '#16a34a'; ctx.strokeStyle = '#14532d'; ctx.lineWidth = 2.5;
+        [-0.72, -0.34, 0, 0.34, 0.72].forEach(ang => {
+          ctx.save(); ctx.translate(px, groundYpx - ph + tileSize * 0.16); ctx.rotate(ang + Math.sin(nowSec * 3 + ang) * 0.06);
+          ctx.beginPath(); ctx.moveTo(-tileSize * 0.22, 0); ctx.lineTo(0, -tileSize * 1.08); ctx.lineTo(tileSize * 0.22, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+        });
+        ctx.fillStyle = '#f59e0b'; ctx.strokeStyle = '#92400e'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(px, groundYpx - ph * 0.45, pw * 0.52, ph * 0.56, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(px + pw * 0.16, groundYpx - ph * 0.6, tileSize * 0.3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#94a3b8'; ctx.strokeStyle = '#334155';
+        ctx.beginPath(); ctx.arc(px, groundYpx - tileSize * 0.42, tileSize * 0.38, Math.PI, 0); ctx.lineTo(px + tileSize * 0.38, groundYpx); ctx.lineTo(px - tileSize * 0.38, groundYpx); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        // LIVE INTERACTIVE PATRICK & SPONGEBOB — jump in sync with YOU & flip on boosts!
+        const cheerP = Math.abs(Math.sin(nowSec * 6.2 + 0.8)) * tileSize * 0.32 + jp * tileSize * 0.85;
+        const cheerS = Math.abs(Math.sin(nowSec * 6.2)) * tileSize * 0.34 + jp * tileSize * 0.92;
+        const spinP = Math.sin(nowSec * 7) * 0.14 + er * Math.PI * 2;
+        const spinS = -Math.sin(nowSec * 7) * 0.14 - er * Math.PI * 2;
+        drawCharacterCube(ctx, rx + rr + tileSize * 0.65, groundYpx - tileSize * 0.52 - cheerP, tileSize * 0.92, 'patrick', spinP, 1, 1, 'cube', nowSec, 0, 1);
+        drawCharacterCube(ctx, px - pw * 0.62 - tileSize * 0.45, groundYpx - tileSize * 0.52 - cheerS, tileSize * 0.92, 'spongebob', spinS, 1, 1, 'cube', nowSec, 0, 1);
+      }
+
+      // Interactive Rising Ocean Bubbles (surge faster with en + jp!)
+      ctx.globalAlpha = 1;
+      for (let i = 0; i < 16; i++) {
+        const bSpd = 46 + (i % 4) * 16 + en * 65;
+        const bx = ((i * 157 - camX * 14 + Math.sin(nowSec * 2.2 + i) * 18) % (viewW + 40) + (viewW + 40)) % (viewW + 40) - 20;
+        const by = groundYpx - (((nowSec * bSpd + i * 79) % Math.max(80, groundYpx)));
+        const r = 4.5 + (i % 4) * 3.0 + jp * 2.5;
+        ctx.strokeStyle = 'rgba(255,255,255,0.62)'; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.5)';
+        ctx.beginPath(); ctx.arc(bx - r * 0.3, by - r * 0.3, r * 0.25, 0, Math.PI * 2); ctx.fill();
+      }
       ctx.restore();
 
-    } else if (b === 'magnet_lab') {
-      // Stage 15: Giant Glowing Red N / Blue S Horseshoe Magnets & Field Lines!
-      const span = tileSize * 11, off = -((camX * 0.2 * tileSize) % span);
+    // =========================================================================
+    // WORLD 2: HAMSTER WHEEL HAVEN — Cage Bars, Party Pennants, Translucent
+    // Habitrail Tubes, Turbo-Spinning Wheels with Running Hamsters & Confetti!
+    // =========================================================================
+    } else if (b === 'hamster_wheel') {
       ctx.save();
-      for (let x = off - span; x <= viewW + span; x += span) {
-        const mx = x + span * 0.5, my = groundYpx * 0.44, mr = tileSize * 1.4;
-        // Pulsing curved magnetic field lines
-        ctx.strokeStyle = `rgba(56,189,248,${0.25 + beatBump*0.3})`; ctx.lineWidth = 2; ctx.setLineDash([8, 6]);
+      // Distant Shiny Chrome Hamster Cage Bars
+      const barSpan = tileSize * 1.4, barOff = -((camX * 0.06 * tileSize) % barSpan);
+      ctx.strokeStyle = 'rgba(255, 251, 235, 0.16)'; ctx.lineWidth = Math.max(2, tileSize * 0.05);
+      for (let x = barOff - barSpan; x <= viewW + barSpan; x += barSpan) {
+        ctx.beginPath(); ctx.moveTo(x, -tileSize); ctx.lineTo(x, groundYpx); ctx.stroke();
+      }
+      // Horizontal cage cross-wire
+      ctx.strokeStyle = 'rgba(255, 251, 235, 0.22)'; ctx.lineWidth = Math.max(3, tileSize * 0.06);
+      ctx.beginPath(); ctx.moveTo(0, groundYpx * 0.36); ctx.lineTo(viewW, groundYpx * 0.36); ctx.stroke();
+
+      // Colorful Overhead Cage Party Pennant Banner (glows bright neon in Drop!)
+      const flagSpan = tileSize * 1.15, flagScroll = camX * 0.12 * tileSize;
+      const fBase = Math.floor(flagScroll / flagSpan) - 1, fCnt = Math.ceil(viewW / flagSpan) + 3;
+      const pCols = ['#f43f5e', '#facc15', '#38bdf8', '#4ade80', '#a855f7'];
+      ctx.strokeStyle = 'rgba(120,53,15,0.45)'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(0, groundYpx * 0.14); ctx.lineTo(viewW, groundYpx * 0.14); ctx.stroke();
+      for (let fi = 0; fi < fCnt; fi++) {
+        const idx = fBase + fi, fx = idx * flagSpan - flagScroll;
+        const sway = Math.sin(nowSec * 3.2 + idx * 0.8) * (4 + en * 7);
+        ctx.fillStyle = pCols[((idx % pCols.length) + pCols.length) % pCols.length];
+        ctx.globalAlpha = inDrop ? (0.85 + beatBump * 0.15) : 0.65;
+        ctx.beginPath();
+        ctx.moveTo(fx, groundYpx * 0.14);
+        ctx.lineTo(fx + flagSpan * 0.86, groundYpx * 0.14);
+        ctx.lineTo(fx + flagSpan * 0.43 + sway, groundYpx * 0.14 + tileSize * (0.62 + beatBump * 0.12));
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Translucent Plastic Habitrail Hamster Tunnel spanning mid-sky with zipping hamsters!
+      const tubeY = groundYpx * 0.42;
+      const tSpan = tileSize * 12, tScroll = camX * 0.15 * tileSize;
+      const tBase = Math.floor(tScroll / tSpan) - 1, tCnt = Math.ceil(viewW / tSpan) + 3;
+      ctx.strokeStyle = 'rgba(103, 232, 249, 0.32)'; ctx.lineWidth = tileSize * 0.92; ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (let ti = 0; ti < tCnt; ti++) {
+        const idx = tBase + ti, tx = idx * tSpan - tScroll;
+        const archY = tubeY + (idx % 2 === 0 ? -tileSize * 0.9 : tileSize * 0.7);
+        if (ti === 0) ctx.moveTo(tx, tubeY);
+        ctx.quadraticCurveTo(tx + tSpan * 0.5, archY, tx + tSpan, tubeY);
+      }
+      ctx.stroke();
+      // Orange plastic connector rings + zipping mini hamsters along the tube!
+      for (let ti = 0; ti < tCnt; ti++) {
+        const idx = tBase + ti, tx = idx * tSpan - tScroll;
+        ctx.fillStyle = 'rgba(251, 146, 60, 0.65)';
+        ctx.fillRect(tx - tileSize * 0.14, tubeY - tileSize * 0.54, tileSize * 0.28, tileSize * 1.08);
+        // Cute mini hamster zooming through the tube!
+        const u = ((nowSec * (0.28 + bgReact.wheelBoost * 0.08) + idx * 0.37) % 1 + 1) % 1;
+        const archY = tubeY + (idx % 2 === 0 ? -tileSize * 0.9 : tileSize * 0.7);
+        const hx = tx + u * tSpan;
+        const hy = (1 - u) * (1 - u) * tubeY + 2 * (1 - u) * u * archY + u * u * tubeY;
+        ctx.fillStyle = '#f59e0b'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(hx, hy, tileSize * 0.28, tileSize * 0.20, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(hx + tileSize * 0.14, hy - tileSize * 0.04, tileSize * 0.05, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Colossal Interactive Exercise Wheels with LIVE RUNNING HAMSTERS INSIDE!
+      const wSpan = tileSize * 10.5, wScroll = camX * 0.24 * tileSize;
+      const wBase = Math.floor(wScroll / wSpan) - 1, wCnt = Math.ceil(viewW / wSpan) + 3;
+      const spinAngle = nowSec * (1.35 + bgReact.wheelBoost * 0.55 + dropGlow * 0.9);
+      for (let wi = 0; wi < wCnt; wi++) {
+        const idx = wBase + wi, cx = idx * wSpan - wScroll + wSpan * 0.5;
+        const r = tileSize * (2.55 + beatBump * 0.14 + jp * 0.12);
+        const cy = groundYpx - r * 0.86;
+        // Metal stand
+        ctx.strokeStyle = 'rgba(120,53,15,0.46)'; ctx.lineWidth = Math.max(5, tileSize * 0.16);
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx - r * 0.55, groundYpx); ctx.moveTo(cx, cy); ctx.lineTo(cx + r * 0.55, groundYpx); ctx.stroke();
+        // Spinning wheel rim & spokes
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(spinAngle * (idx % 2 === 0 ? 1 : -1));
+        ctx.strokeStyle = inDrop ? 'rgba(244,114,182,0.58)' : 'rgba(180,83,9,0.48)';
+        ctx.lineWidth = Math.max(5, tileSize * 0.18);
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.lineWidth = Math.max(2, tileSize * 0.075);
+        for (let sp = 0; sp < 10; sp++) {
+          const ang = (sp / 10) * Math.PI * 2;
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(ang) * r, Math.sin(ang) * r); ctx.stroke();
+        }
+        ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(0, 0, tileSize * 0.34, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        // Cute animated Hamster running inside the wheel — bounces with your jumps!
+        const runHop = Math.abs(Math.sin(nowSec * (9 + bgReact.wheelBoost * 2) + idx)) * tileSize * 0.24 + jp * tileSize * 0.45;
+        drawCharacterCube(ctx, cx, cy + r * 0.62 - runHop, tileSize * 0.84, 'hamster', Math.sin(nowSec * 12 + idx) * 0.15, 1, 1, 'cube', nowSec, 0, 1);
+      }
+
+      // Cozy Woodchip Bedding Hills
+      const nSpan = tileSize * 5.8, nScroll = camX * 0.32 * tileSize;
+      const nBase = Math.floor(nScroll / nSpan) - 1, nCnt = Math.ceil(viewW / nSpan) + 3;
+      ctx.fillStyle = p.hillNear; ctx.beginPath(); ctx.moveTo(-tileSize, groundYpx);
+      for (let ni = 0; ni < nCnt; ni++) {
+        const idx = nBase + ni, nx = idx * nSpan - nScroll;
+        ctx.quadraticCurveTo(nx + nSpan * 0.5, groundYpx - tileSize * (1.45 + beatBump * 0.12), nx + nSpan, groundYpx - tileSize * 0.18);
+      }
+      ctx.lineTo(viewW + tileSize, groundYpx); ctx.closePath(); ctx.fill();
+
+      // Festive Spinning Confetti & Bouncing Sunflower Seeds!
+      const cCols = ['#facc15', '#fb923c', '#f472b6', '#4ade80', '#38bdf8'];
+      for (let i = 0; i < 18; i++) {
+        const cx = ((i * 139 - nowSec * (46 + en * 70)) % (viewW + 40) + (viewW + 40)) % (viewW + 40) - 20;
+        const cy = ((nowSec * (48 + (i % 3) * 14) + i * 67) % Math.max(80, groundYpx)) - jp * 18;
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(nowSec * 3.8 + i);
+        ctx.fillStyle = cCols[i % cCols.length]; ctx.fillRect(-5.5, -3, 11, 6);
+        ctx.restore();
+      }
+      ctx.restore();
+
+    // =========================================================================
+    // WORLD 3: AXOLOTL CRYSTAL LAGOON — Glowing Stalactites, Player-Tracking
+    // God-Rays, Sonar Crystal Moon, Swimming Interactive Axolotls & Kelp!
+    // =========================================================================
+    } else if (b === 'axolotl_lagoon') {
+      ctx.save();
+      // Player-Reactive Volumetric Underwater Caustic God-Rays!
+      const rayLean = (playerScrX / Math.max(1, viewW) - 0.5) * tileSize * 2.2;
+      for (let i = 0; i < 6; i++) {
+        const rx = ((i * 255 - camX * 14 + Math.sin(nowSec * 0.9 + i) * 28) % (viewW + 240) + (viewW + 240)) % (viewW + 240) - 100;
+        ctx.fillStyle = `rgba(165, 243, 252, ${0.09 + beatBump * 0.08 + en * 0.06})`;
+        ctx.beginPath();
+        ctx.moveTo(rx, -tileSize);
+        ctx.lineTo(rx + tileSize * 1.25, -tileSize);
+        ctx.lineTo(rx + tileSize * 2.6 + rayLean, groundYpx);
+        ctx.lineTo(rx + tileSize * 0.7 + rayLean, groundYpx);
+        ctx.closePath(); ctx.fill();
+      }
+
+      // Giant Glowing Crystal Pearl Moon with Expanding Sonar Ripples!
+      const mX = viewW * 0.80, mY = groundYpx * 0.24;
+      const mR = tileSize * (1.05 + beatBump * 0.14);
+      const mg = ctx.createRadialGradient(mX, mY, mR * 0.1, mX, mY, mR * 2.8);
+      mg.addColorStop(0, '#f0fdfa'); mg.addColorStop(0.35, 'rgba(94,234,212,0.55)'); mg.addColorStop(1, 'rgba(94,234,212,0)');
+      ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mX, mY, mR * 2.8, 0, Math.PI * 2); ctx.fill();
+      // Sonar pulse rings radiating from the pearl!
+      for (let r = 0; r < 3; r++) {
+        const prog = ((nowSec * (0.55 + en * 0.45) + r / 3) % 1);
+        ctx.strokeStyle = `rgba(103, 232, 249, ${(1 - prog) * (0.48 + jp * 0.25)})`;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(mX, mY, mR * (0.9 + prog * 3.0), 0, Math.PI * 2); ctx.stroke();
+      }
+
+      // Hanging Glowing Crystal Cavern Stalactites along top ceiling (stable integer index!)
+      const stSpan = tileSize * 4.4, stScroll = camX * 0.14 * tileSize;
+      const stBase = Math.floor(stScroll / stSpan) - 1, stCnt = Math.ceil(viewW / stSpan) + 3;
+      for (let si = 0; si < stCnt; si++) {
+        const idx = stBase + si, sx = idx * stSpan - stScroll;
+        const sh = tileSize * (1.1 + ((((idx * 7) % 3) + 3) % 3) * 0.48 + beatBump * 0.12);
+        ctx.fillStyle = idx % 2 === 0 ? 'rgba(13, 148, 136, 0.45)' : 'rgba(244, 114, 182, 0.30)';
+        ctx.beginPath();
+        ctx.moveTo(sx, -tileSize); ctx.lineTo(sx + stSpan * 0.55, -tileSize);
+        ctx.lineTo(sx + stSpan * 0.28, sh); ctx.closePath(); ctx.fill();
+      }
+
+      // Interactive Animated Swimming Pink & Cyan Axolotls (glide toward player height & boost on jumps!)
+      const axSpan = tileSize * 11.2, axScroll = camX * 0.22 * tileSize + nowSec * 22;
+      const axBase = Math.floor(axScroll / axSpan) - 1, axCnt = Math.ceil(viewW / axSpan) + 3;
+      for (let ai = 0; ai < axCnt; ai++) {
+        const idx = axBase + ai;
+        const ax = idx * axSpan - axScroll + axSpan * 0.5;
+        const baseH = 0.28 + ((((idx * 5) % 3) + 3) % 3) * 0.16;
+        const ay = groundYpx * (baseH * 0.65 + (1 - pyNorm) * 0.35) + Math.sin(nowSec * 2.4 + idx * 1.9) * tileSize * 0.34 - jp * tileSize * 0.4;
+        const s = tileSize * (0.72 + beatBump * 0.06);
+        const isPink = idx % 2 === 0;
+        ctx.save(); ctx.translate(ax, ay); ctx.rotate(Math.sin(nowSec * 3 + idx) * 0.1 - jp * 0.18);
+        // Wavy swimming tail
+        ctx.fillStyle = isPink ? 'rgba(244,114,182,0.58)' : 'rgba(56,189,248,0.58)';
+        ctx.beginPath(); ctx.moveTo(-s * 0.3, 0);
+        ctx.quadraticCurveTo(-s * 1.0, Math.sin(nowSec * 9 + idx) * s * 0.35, -s * 1.55, 0);
+        ctx.quadraticCurveTo(-s * 1.0, -Math.sin(nowSec * 9 + idx) * s * 0.2, -s * 0.3, s * 0.15);
+        ctx.closePath(); ctx.fill();
+        // Cute oval body & head
+        ctx.fillStyle = isPink ? 'rgba(251,207,232,0.85)' : 'rgba(186,230,253,0.85)';
+        ctx.beginPath(); ctx.ellipse(0, 0, s * 0.72, s * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+        // Fluttering frilly external gills!
+        ctx.strokeStyle = isPink ? '#ec4899' : '#06b6d4'; ctx.lineWidth = Math.max(2.5, s * 0.09); ctx.lineCap = 'round';
+        [-0.45, 0, 0.45].forEach(ga => {
+          const flutter = Math.sin(nowSec * 8 + ga * 4 + idx) * 0.18;
+          ctx.beginPath(); ctx.moveTo(s * 0.15, -s * 0.25); ctx.lineTo(s * 0.05 + Math.cos(ga - 1.9 + flutter) * s * 0.48, -s * 0.25 + Math.sin(ga - 1.9 + flutter) * s * 0.48); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(s * 0.15, s * 0.25); ctx.lineTo(s * 0.05 + Math.cos(ga + 1.9 - flutter) * s * 0.48, s * 0.25 + Math.sin(ga + 1.9 - flutter) * s * 0.48); ctx.stroke();
+        });
+        // Cute eyes & smile
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(s * 0.42, -s * 0.10, s * 0.08, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+
+      // Glowing Quartz Crystal Equalizer Clusters + Swaying Underwater Kelp!
+      const crSpan = tileSize * 6.2, crScroll = camX * 0.30 * tileSize;
+      const crBase = Math.floor(crScroll / crSpan) - 1, crCnt = Math.ceil(viewW / crSpan) + 3;
+      for (let ci = 0; ci < crCnt; ci++) {
+        const idx = crBase + ci, cx = idx * crSpan - crScroll;
+        // Swaying translucent sea kelp fronds
+        ctx.strokeStyle = 'rgba(20, 184, 166, 0.45)'; ctx.lineWidth = Math.max(4, tileSize * 0.14); ctx.lineCap = 'round';
+        const kh = tileSize * (2.2 + ((((idx * 3) % 3) + 3) % 3) * 0.65);
+        const ksw = Math.sin(nowSec * 2.4 + idx) * tileSize * 0.35;
+        ctx.beginPath(); ctx.moveTo(cx + crSpan * 0.2, groundYpx);
+        ctx.quadraticCurveTo(cx + crSpan * 0.2 + ksw, groundYpx - kh * 0.5, cx + crSpan * 0.2 - ksw * 0.6, groundYpx - kh);
+        ctx.stroke();
+
+        // Glowing faceted quartz crystal spire (pulses like an underwater equalizer!)
+        const eqBoost = beatBump * 0.42 + en * 0.35 + (inDrop ? 0.35 : 0);
+        const ch = tileSize * (1.7 + ((((idx * 7) % 3) + 3) % 3) * 0.58 + eqBoost);
+        const cw = tileSize * 0.72;
+        const cpx = cx + crSpan * 0.68;
+        ctx.fillStyle = idx % 2 === 0 ? `rgba(244,114,182,${0.48 + beatBump * 0.28})` : `rgba(34,211,238,${0.48 + beatBump * 0.28})`;
+        ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cpx - cw * 0.5, groundYpx);
+        ctx.lineTo(cpx - cw * 0.36, groundYpx - ch * 0.78);
+        ctx.lineTo(cpx, groundYpx - ch);
+        ctx.lineTo(cpx + cw * 0.36, groundYpx - ch * 0.78);
+        ctx.lineTo(cpx + cw * 0.5, groundYpx);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+
+      // Rising Bioluminescent Lagoon Bubbles & Spores
+      for (let i = 0; i < 18; i++) {
+        const bx = ((i * 173 - camX * 16 + Math.sin(nowSec * 2 + i) * 14) % (viewW + 40) + (viewW + 40)) % (viewW + 40) - 20;
+        const by = groundYpx - (((nowSec * (34 + (i % 4) * 10 + en * 40) + i * 83) % Math.max(80, groundYpx)));
+        ctx.strokeStyle = i % 2 === 0 ? 'rgba(255,255,255,0.62)' : 'rgba(244,114,182,0.68)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(bx, by, 3.2 + (i % 4) * 1.6, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+
+    // =========================================================================
+    // WORLD 4: ZERO-G MOON HAMSTER — Swirling Nebulae, Warp Starfield, Shooting
+    // Comets, Saturn & Earth, Radar Satellites & Flipping Astronaut Hamsters!
+    // =========================================================================
+    } else if (b === 'moon_space') {
+      ctx.save();
+      // Swirling Colorful Milky Way Nebula Glows
+      const neb1 = ctx.createRadialGradient(viewW * 0.28, groundYpx * 0.34, tileSize * 0.5, viewW * 0.28, groundYpx * 0.34, viewW * 0.42);
+      neb1.addColorStop(0, `rgba(168, 85, 247, ${0.26 + beatBump * 0.14})`); neb1.addColorStop(1, 'rgba(168,85,247,0)');
+      ctx.fillStyle = neb1; ctx.fillRect(0, 0, viewW, groundYpx);
+      const neb2 = ctx.createRadialGradient(viewW * 0.74, groundYpx * 0.42, tileSize * 0.4, viewW * 0.74, groundYpx * 0.42, viewW * 0.36);
+      neb2.addColorStop(0, `rgba(56, 189, 248, ${0.22 + en * 0.14})`); neb2.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.fillStyle = neb2; ctx.fillRect(0, 0, viewW, groundYpx);
+
+      // Multi-Layer Twinkling Starfield + Warp-Speed Star Streaks on Boost/Drop!
+      const warpLen = (inDrop ? 28 : 0) + en * 42 + (player && player.accelTimer > 0 ? 55 : 0);
+      for (let i = 0; i < 48; i++) {
+        const spd = 4 + (i % 4) * 5 + warpLen * 0.6;
+        const sx = ((i * 137 - camX * spd * 0.45 - nowSec * spd) % viewW + viewW) % viewW;
+        const sy = (i * 73) % Math.max(80, groundYpx * 0.88);
+        const tw = 0.42 + Math.abs(Math.sin(nowSec * 2.8 + i)) * 0.58;
+        if (warpLen > 12 && i % 3 === 0) {
+          ctx.strokeStyle = `rgba(186, 230, 253, ${tw * 0.72})`; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + warpLen, sy); ctx.stroke();
+        } else {
+          ctx.fillStyle = i % 5 === 0 ? `rgba(254,240,138,${tw})` : `rgba(255,255,255,${tw})`;
+          ctx.beginPath(); ctx.arc(sx, sy, 1.3 + (i % 3) * 0.85, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+
+      // Live Shooting Comets streaking diagonally across space!
+      for (let c = 0; c < 2; c++) {
+        const prog = ((nowSec * (0.45 + en * 0.35) + c * 0.53) % 1);
+        const cx = viewW * (1.15 - prog * 1.35);
+        const cy = groundYpx * (0.08 + c * 0.22 + prog * 0.38);
+        const cg = ctx.createLinearGradient(cx, cy, cx + tileSize * 2.2, cy - tileSize * 0.85);
+        cg.addColorStop(0, 'rgba(254, 240, 138, 0.92)'); cg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.strokeStyle = cg; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + tileSize * 2.2, cy - tileSize * 0.85); ctx.stroke();
+      }
+
+      // Giant Ringed Golden Saturn (ring tilts on gravity flips!) & Distant Glowing Blue Earth!
+      const satX = viewW * 0.22, satY = groundYpx * 0.25, satR = tileSize * (1.12 + beatBump * 0.08);
+      ctx.save(); ctx.translate(satX, satY);
+      const sg = ctx.createRadialGradient(-satR * 0.3, -satR * 0.3, satR * 0.1, 0, 0, satR);
+      sg.addColorStop(0, '#fef08a'); sg.addColorStop(1, '#d97706');
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, 0, satR, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = Math.max(4.5, tileSize * 0.15);
+      ctx.beginPath(); ctx.ellipse(0, 0, satR * 1.95, satR * 0.44, -0.26 + fs * 0.45 * pol, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+
+      const earX = viewW * 0.82, earY = groundYpx * 0.22, earR = tileSize * 0.88;
+      ctx.fillStyle = '#0ea5e9'; ctx.beginPath(); ctx.arc(earX, earY, earR, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath(); ctx.arc(earX - earR * 0.25, earY - earR * 0.1, earR * 0.38, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(earX + earR * 0.32, earY + earR * 0.22, earR * 0.28, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(186,230,253,0.6)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(earX, earY, earR * 1.12, 0, Math.PI * 2); ctx.stroke();
+
+      // Orbiting Space Satellites beaming radar telemetry pulses!
+      const satlSpan = tileSize * 14, satlScroll = camX * 0.15 * tileSize + nowSec * 18;
+      const satlBase = Math.floor(satlScroll / satlSpan) - 1, satlCnt = Math.ceil(viewW / satlSpan) + 3;
+      for (let si = 0; si < satlCnt; si++) {
+        const idx = satlBase + si, sx = idx * satlSpan - satlScroll + satlSpan * 0.4;
+        const sy = groundYpx * 0.18 + Math.sin(nowSec * 1.5 + idx) * tileSize * 0.25;
+        ctx.save(); ctx.translate(sx, sy); ctx.rotate(Math.sin(nowSec + idx) * 0.15);
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(-tileSize * 0.72, -tileSize * 0.14, tileSize * 0.48, tileSize * 0.28);
+        ctx.fillRect(tileSize * 0.24, -tileSize * 0.14, tileSize * 0.48, tileSize * 0.28);
+        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(-tileSize * 0.22, -tileSize * 0.2, tileSize * 0.44, tileSize * 0.4);
+        // Radar beam waves pulsing on beat!
+        ctx.strokeStyle = `rgba(34, 211, 238, ${0.3 + beatBump * 0.55})`; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, tileSize * 0.24, tileSize * (0.35 + beatBump * 0.4), 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke();
+        ctx.restore();
+      }
+
+      // Floating Zero-G Astronaut Hamsters — jetpacks fire & 360° flip when YOU flip gravity or tap!
+      const ahSpan = tileSize * 12.5, ahScroll = camX * 0.22 * tileSize + nowSec * 10;
+      const ahBase = Math.floor(ahScroll / ahSpan) - 1, ahCnt = Math.ceil(viewW / ahSpan) + 3;
+      for (let hi = 0; hi < ahCnt; hi++) {
+        const idx = ahBase + hi, hx = idx * ahSpan - ahScroll + ahSpan * 0.5;
+        const hy = groundYpx * (0.34 + ((((idx * 3) % 2) + 2) % 2) * 0.16) + Math.sin(nowSec * 1.8 + idx) * tileSize * 0.44 - jp * tileSize * 0.35;
+        const flipRot = Math.sin(nowSec * 1.4 + idx) * 0.22 + fs * Math.PI * 2 * pol;
+        // Jetpack flame puff on jump/flip!
+        if (jp > 0.15 || fs > 0.15 || inDrop) {
+          ctx.fillStyle = 'rgba(251, 146, 60, 0.78)';
+          ctx.beginPath(); ctx.arc(hx - tileSize * 0.52, hy + tileSize * 0.28, tileSize * (0.24 + jp * 0.22), 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.strokeStyle = 'rgba(186,230,253,0.82)'; ctx.lineWidth = 3;
+        ctx.fillStyle = 'rgba(186,230,253,0.16)';
+        ctx.beginPath(); ctx.arc(hx, hy, tileSize * 0.72, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        drawCharacterCube(ctx, hx, hy, tileSize * 0.80, 'hamster', flipRot, 1, 1, 'cube', nowSec, 0, 1);
+      }
+
+      // Cratered Lunar Ridges & Levitating Zero-G Moon Boulders (float higher with en!)
+      const lSpan = tileSize * 7.8, lScroll = camX * 0.22 * tileSize;
+      const lBase = Math.floor(lScroll / lSpan) - 1, lCnt = Math.ceil(viewW / lSpan) + 3;
+      ctx.fillStyle = p.hillFar; ctx.beginPath(); ctx.moveTo(-tileSize, groundYpx);
+      for (let li = 0; li < lCnt; li++) {
+        const idx = lBase + li, lx = idx * lSpan - lScroll;
+        ctx.lineTo(lx + lSpan * 0.25, groundYpx - tileSize * 2.1);
+        ctx.lineTo(lx + lSpan * 0.52, groundYpx - tileSize * (2.9 + beatBump * 0.15));
+        ctx.lineTo(lx + lSpan * 0.78, groundYpx - tileSize * 1.6);
+        ctx.lineTo(lx + lSpan, groundYpx - tileSize * 0.6);
+      }
+      ctx.lineTo(viewW + tileSize, groundYpx); ctx.closePath(); ctx.fill();
+      // Levitating moon rocks hovering off the horizon
+      for (let li = 0; li < lCnt; li++) {
+        const idx = lBase + li, rx = idx * lSpan - lScroll + lSpan * 0.62;
+        const ry = groundYpx - tileSize * (1.8 + Math.sin(nowSec * 2 + idx) * 0.32 + en * 0.85);
+        ctx.fillStyle = '#64748b'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(rx, ry, tileSize * 0.42, tileSize * 0.26, nowSec * 0.4 + idx, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+
+    // =========================================================================
+    // WORLD 5: POKÉ-PINBALL ARCADE — Neon Playfield Grid, Live Interactive LED
+    // Scoreboard Marquee, Flashing Pokéball Bumpers & Snapping Arcade Flippers!
+    // =========================================================================
+    } else if (b === 'pinball') {
+      ctx.save();
+      // Scrolling Neon Arcade Perspective Grid
+      const gSpan = tileSize * 2.2, gOff = -((camX * 0.25 * tileSize) % gSpan);
+      ctx.strokeStyle = `rgba(244, 114, 182, ${0.16 + beatBump * 0.14})`; ctx.lineWidth = 1.8;
+      for (let x = gOff - gSpan; x <= viewW + gSpan; x += gSpan) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x - tileSize * 1.4, groundYpx); ctx.stroke();
+      }
+      for (let r = 1; r <= 5; r++) {
+        const gy = groundYpx * (r / 6);
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(viewW, gy); ctx.stroke();
+      }
+
+      // Sweeping Dual Arcade Concert Spotlights (track player & flare in Drop!)
+      for (let i = 0; i < 3; i++) {
+        const lx = viewW * (0.18 + i * 0.32);
+        const target = inDrop ? (playerScrX - lx) * 0.45 : Math.sin(nowSec * (2.2 + en * 2.0) + i * 2.1) * viewW * 0.2;
+        ctx.fillStyle = i % 2 === 0 ? `rgba(250,204,21,${0.10 + beatBump * 0.08})` : `rgba(56,189,248,${0.10 + beatBump * 0.08})`;
+        ctx.beginPath(); ctx.moveTo(lx, -tileSize); ctx.lineTo(lx + target - tileSize * 2.0, groundYpx); ctx.lineTo(lx + target + tileSize * 2.0, groundYpx); ctx.closePath(); ctx.fill();
+      }
+
+      // LIVE INTERACTIVE LED DOT-MATRIX ARCADE SCOREBOARD MARQUEE!
+      const mbW = Math.min(viewW * 0.56, tileSize * 7.8), mbH = tileSize * 1.25;
+      const mbX = viewW * 0.5 - mbW * 0.5, mbY = groundYpx * 0.13;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+      ctx.strokeStyle = (er > 0.25 || inDrop) ? '#facc15' : '#ec4899';
+      ctx.lineWidth = 3.5;
+      roundRectPath(ctx, mbX, mbY, mbW, mbH, 12); ctx.fill(); ctx.stroke();
+      // Chasing marquee bulbs around the scoreboard frame!
+      for (let k = 0; k < 14; k++) {
+        const bx = mbX + 12 + (k / 13) * (mbW - 24);
+        const lit = (Math.floor(nowSec * (8 + en * 10)) + k) % 3 === 0;
+        ctx.fillStyle = lit ? '#fef08a' : 'rgba(250,204,21,0.22)';
+        ctx.beginPath(); ctx.arc(bx, mbY + 7, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(bx, mbY + mbH - 7, 3, 0, Math.PI * 2); ctx.fill();
+      }
+      const marqueeMsg = bgReact.bannerTimer > 0 && bgReact.bannerText
+        ? bgReact.bannerText
+        : (inDrop ? '★ DUBSTEP MULTIBALL ★' : `SCORE ${String(bgReact.score).padStart(6, '0')}`);
+      ctx.fillStyle = (bgReact.bannerTimer > 0 || inDrop) ? '#fef08a' : '#38bdf8';
+      ctx.font = `900 ${Math.max(14, Math.round(tileSize * 0.42))}px "Trebuchet MS", monospace`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(marqueeMsg, viewW * 0.5, mbY + mbH * 0.52);
+
+      // Giant Illuminated Poké-Pinball Bumper Towers (flash white-gold & expand on er/jp!)
+      const bSpan = tileSize * 9.8, bScroll = camX * 0.22 * tileSize;
+      const bBase = Math.floor(bScroll / bSpan) - 1, bCnt = Math.ceil(viewW / bSpan) + 3;
+      for (let bi = 0; bi < bCnt; bi++) {
+        const idx = bBase + bi, bx = idx * bSpan - bScroll + bSpan * 0.5;
+        const by = groundYpx * (0.48 + ((((idx % 2) + 2) % 2) * 0.08));
+        const br = tileSize * (1.42 + beatBump * 0.16 + er * 0.24);
+        ctx.fillStyle = er > 0.25 ? 'rgba(254,240,138,0.34)' : 'rgba(250,204,21,0.16)';
+        ctx.beginPath(); ctx.arc(bx, by, br * 1.38, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(239,68,68,0.52)';
+        ctx.beginPath(); ctx.arc(bx, by, br, Math.PI, 0); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(248,250,252,0.42)';
+        ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = er > 0.25 ? '#ffffff' : '#facc15'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#fef08a'; ctx.font = `900 ${Math.round(tileSize * 0.52)}px "Trebuchet MS", sans-serif`;
+        ctx.fillText(idx % 2 === 0 ? '2×' : '5×', bx, by);
+      }
+
+      // Interactive Mechanical Pinball Flippers along lower playfield (SNAP UP every time you tap/flip!)
+      const flSpan = tileSize * 11, flScroll = camX * 0.34 * tileSize;
+      const flBase = Math.floor(flScroll / flSpan) - 1, flCnt = Math.ceil(viewW / flSpan) + 3;
+      for (let fi = 0; fi < flCnt; fi++) {
+        const idx = flBase + fi, fx = idx * flSpan - flScroll + flSpan * 0.5;
+        const fy = groundYpx - tileSize * 0.55;
+        const snap = jp * 0.58;
+        [-1, 1].forEach(side => {
+          ctx.save();
+          ctx.translate(fx + side * tileSize * 2.1, fy);
+          ctx.rotate(side * (0.28 - snap));
+          ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 3.5;
+          roundRectPath(ctx, side === -1 ? 0 : -tileSize * 1.75, -tileSize * 0.22, tileSize * 1.75, tileSize * 0.44, tileSize * 0.22);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(0, 0, tileSize * 0.16, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        });
+      }
+
+      // Chasing Neon Arcade Lane Chevrons (>>>)
+      const chPhase = Math.floor(nowSec * (6 + en * 8));
+      for (let c = 0; c < 6; c++) {
+        const cx = ((c * 240 - camX * 20) % (viewW + 120) + (viewW + 120)) % (viewW + 120) - 60;
+        const cy = groundYpx * 0.72;
+        ctx.strokeStyle = (c + chPhase) % 2 === 0 ? 'rgba(56,189,248,0.52)' : 'rgba(250,204,21,0.52)';
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(cx - 14, cy - 16); ctx.lineTo(cx + 6, cy); ctx.lineTo(cx - 14, cy + 16); ctx.stroke();
+      }
+      ctx.restore();
+
+    // =========================================================================
+    // WORLD 6: MT. EMBER VOLCANO — Erupting Lava Fountains, Flowing Magma
+    // Waterfalls, Soaring Fire-Dragons & Volcanic Storm Lightning!
+    // =========================================================================
+    } else if (b === 'ember') {
+      ctx.save();
+      // Volcanic Storm Ash Lightning Bolts on Tearout Drop beats & eruptions!
+      if ((inDrop && beatBump > 0.62) || er > 0.65) {
+        const lx = viewW * (0.22 + ((Math.floor(nowSec * 6) % 3) * 0.28));
+        ctx.strokeStyle = `rgba(254, 240, 138, ${Math.max(beatBump, er) * 0.82})`;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(lx, -tileSize);
+        let cx = lx;
+        for (let seg = 1; seg <= 6; seg++) {
+          cx += (seg % 2 === 0 ? -1 : 1) * tileSize * 0.45;
+          ctx.lineTo(cx, (seg / 6) * groundYpx * 0.68);
+        }
+        ctx.stroke();
+      }
+
+      // Glowing Crimson Volcanic Sun behind ash clouds
+      const vsX = viewW * 0.78, vsY = groundYpx * 0.24, vsR = tileSize * (1.25 + beatBump * 0.16 + er * 0.18);
+      const vg = ctx.createRadialGradient(vsX, vsY, vsR * 0.12, vsX, vsY, vsR * 2.8);
+      vg.addColorStop(0, '#fef08a'); vg.addColorStop(0.35, 'rgba(249,115,22,0.65)'); vg.addColorStop(1, 'rgba(239,68,68,0)');
+      ctx.fillStyle = vg; ctx.beginPath(); ctx.arc(vsX, vsY, vsR * 2.8, 0, Math.PI * 2); ctx.fill();
+
+      // Soaring Animated Fire-Dragon Silhouettes (Charizard-style wings flapping + fire-breath on er/drop!)
+      const drSpan = tileSize * 15, drScroll = camX * 0.14 * tileSize + nowSec * 36;
+      const drBase = Math.floor(drScroll / drSpan) - 1, drCnt = Math.ceil(viewW / drSpan) + 3;
+      for (let di = 0; di < drCnt; di++) {
+        const idx = drBase + di, dx = idx * drSpan - drScroll + drSpan * 0.5;
+        const dy = groundYpx * (0.20 + ((((idx * 3) % 2) + 2) % 2) * 0.12) + Math.sin(nowSec * 2.6 + idx) * tileSize * 0.3;
+        const flap = Math.sin(nowSec * (7.5 + en * 4) + idx * 2) * tileSize * 0.45;
+        ctx.save(); ctx.translate(dx, dy);
+        ctx.fillStyle = 'rgba(24, 9, 9, 0.78)';
+        // Wings
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-tileSize * 0.9, -tileSize * 0.55 + flap); ctx.lineTo(-tileSize * 0.35, tileSize * 0.18); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(tileSize * 0.75, -tileSize * 0.45 + flap); ctx.lineTo(tileSize * 0.3, tileSize * 0.16); ctx.closePath(); ctx.fill();
+        // Body & tail flame
+        ctx.beginPath(); ctx.ellipse(0, 0, tileSize * 0.42, tileSize * 0.18, -0.1, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fb923c'; ctx.beginPath(); ctx.arc(tileSize * 0.56, tileSize * 0.12, tileSize * (0.14 + beatBump * 0.06), 0, Math.PI * 2); ctx.fill();
+        // Fire breath stream on eruption or drop!
+        if (er > 0.3 || (inDrop && beatBump > 0.45)) {
+          const fg = ctx.createLinearGradient(-tileSize * 0.35, 0, -tileSize * 1.9, tileSize * 0.35);
+          fg.addColorStop(0, 'rgba(254,240,138,0.92)'); fg.addColorStop(1, 'rgba(239,68,68,0)');
+          ctx.strokeStyle = fg; ctx.lineWidth = tileSize * 0.24; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(-tileSize * 0.38, 0); ctx.lineTo(-tileSize * 1.85, tileSize * 0.32); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // LIVE ERUPTING VOLCANOES + FLOWING MAGMA WATERFALLS!
+      const vSpan = tileSize * 10.5, vScroll = camX * 0.19 * tileSize;
+      const vBase = Math.floor(vScroll / vSpan) - 1, vCnt = Math.ceil(viewW / vSpan) + 3;
+      for (let vi = 0; vi < vCnt; vi++) {
+        const idx = vBase + vi, vx = idx * vSpan - vScroll;
+        const peakX = vx + vSpan * 0.52;
+        const peakH = tileSize * (3.6 + ((((idx * 5) % 2) + 2) % 2) * 0.75 + beatBump * 0.18);
+        const peakY = groundYpx - peakH;
+        // Live Erupting Lava Fountain shooting out of the crater!
+        const plumeH = tileSize * (0.55 + beatBump * 0.55 + er * 1.85 + (inDrop ? 0.85 : 0));
+        const lg = ctx.createLinearGradient(peakX, peakY, peakX, peakY - plumeH);
+        lg.addColorStop(0, 'rgba(254,240,138,0.95)'); lg.addColorStop(0.5, 'rgba(249,115,22,0.75)'); lg.addColorStop(1, 'rgba(239,68,68,0)');
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.moveTo(peakX - tileSize * 0.38, peakY + 4);
+        ctx.quadraticCurveTo(peakX - tileSize * 0.65, peakY - plumeH * 0.6, peakX, peakY - plumeH);
+        ctx.quadraticCurveTo(peakX + tileSize * 0.65, peakY - plumeH * 0.6, peakX + tileSize * 0.38, peakY + 4);
+        ctx.closePath(); ctx.fill();
+        // Flying lava bombs arcing out of the crater on jumps/eruptions!
+        for (let bmb = 0; bmb < 3; bmb++) {
+          const p = ((nowSec * (1.2 + er * 1.5) + bmb * 0.33 + idx * 0.2) % 1);
+          const bx = peakX + (bmb - 1) * tileSize * (0.5 + p * 1.5);
+          const by = peakY - Math.sin(p * Math.PI) * (plumeH * 1.15);
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath(); ctx.arc(bx, by, tileSize * (0.09 + (1 - p) * 0.08), 0, Math.PI * 2); ctx.fill();
+        }
+        // Obsidian volcano cone
+        ctx.fillStyle = p.hillFar;
+        ctx.beginPath();
+        ctx.moveTo(vx, groundYpx);
+        ctx.lineTo(peakX - tileSize * 0.52, peakY);
+        ctx.lineTo(peakX + tileSize * 0.52, peakY);
+        ctx.lineTo(vx + vSpan, groundYpx);
+        ctx.closePath(); ctx.fill();
+        // Flowing Glowing Lava Waterfall cascading down the slope!
+        const lavaFlow = (nowSec * 36) % 24;
+        ctx.strokeStyle = 'rgba(251, 146, 60, 0.82)'; ctx.lineWidth = Math.max(5, tileSize * 0.16);
+        ctx.setLineDash([14, 10]); ctx.lineDashOffset = -lavaFlow;
+        ctx.beginPath(); ctx.moveTo(peakX, peakY + 6); ctx.quadraticCurveTo(peakX + tileSize * 0.4, peakY + peakH * 0.5, peakX + tileSize * 0.95, groundYpx); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Near Basalt Ridges + Molten Horizon Heat Glow + Blazing Embers!
+      const nSpan = tileSize * 5.6, nScroll = camX * 0.33 * tileSize;
+      const nBase = Math.floor(nScroll / nSpan) - 1, nCnt = Math.ceil(viewW / nSpan) + 3;
+      ctx.fillStyle = p.hillNear; ctx.beginPath(); ctx.moveTo(-tileSize, groundYpx);
+      for (let ni = 0; ni < nCnt; ni++) {
+        const idx = nBase + ni, nx = idx * nSpan - nScroll;
+        ctx.lineTo(nx + nSpan * 0.34, groundYpx - tileSize * 1.75);
+        ctx.lineTo(nx + nSpan * 0.68, groundYpx - tileSize * 1.05);
+        ctx.lineTo(nx + nSpan, groundYpx - tileSize * 0.35);
+      }
+      ctx.lineTo(viewW + tileSize, groundYpx); ctx.closePath(); ctx.fill();
+
+      const hg = ctx.createLinearGradient(0, groundYpx - tileSize * 2.5, 0, groundYpx);
+      hg.addColorStop(0, 'rgba(249,115,22,0)'); hg.addColorStop(1, `rgba(249,115,22,${0.18 + beatBump * 0.18 + er * 0.22})`);
+      ctx.fillStyle = hg; ctx.fillRect(0, groundYpx - tileSize * 2.5, viewW, tileSize * 2.5);
+
+      for (let i = 0; i < 24; i++) {
+        const ex = ((i * 151 - camX * 18 + Math.sin(nowSec * 3.5 + i) * 20) % (viewW + 40) + (viewW + 40)) % (viewW + 40) - 20;
+        const ey = groundYpx - (((nowSec * (58 + (i % 4) * 20 + en * 80) + i * 71) % Math.max(80, groundYpx)));
+        ctx.fillStyle = i % 3 === 0 ? '#fef08a' : 'rgba(251, 146, 60, 0.88)';
+        ctx.beginPath(); ctx.arc(ex, ey, 2.4 + (i % 3) * 1.3, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+
+    // =========================================================================
+    // WORLD 7: MAGNET LAB OVERDRIVE — Polarity-Flipping Cyber Circuit Grid,
+    // Spinning Reactor Core, Live Audio Equalizer, Plasma Magnets & Magnemites!
+    // =========================================================================
+    } else {
+      ctx.save();
+      const priCol = pol === 1 ? '#38bdf8' : '#ef4444';
+      const secCol = pol === 1 ? '#ef4444' : '#38bdf8';
+
+      // Polarity-Reactive Cyber Circuit Grid
+      const cgSpan = tileSize * 2.4, cgOff = -((camX * 0.16 * tileSize) % cgSpan);
+      ctx.strokeStyle = pol === 1 ? `rgba(56,189,248,${0.12 + beatBump * 0.08})` : `rgba(239,68,68,${0.14 + beatBump * 0.08})`;
+      ctx.lineWidth = 1.5;
+      for (let x = cgOff - cgSpan; x <= viewW + cgSpan; x += cgSpan) {
+        ctx.beginPath(); ctx.moveTo(x, -tileSize); ctx.lineTo(x, groundYpx); ctx.stroke();
+      }
+      for (let y = tileSize; y < groundYpx; y += tileSize * 1.5) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(viewW, y); ctx.stroke();
+      }
+
+      // Giant Counter-Rotating Electromagnetic Reactor Core Ring in upper-right sky!
+      const rcX = viewW * 0.82, rcY = groundYpx * 0.24, rcR = tileSize * (1.35 + beatBump * 0.16 + en * 0.15);
+      ctx.save(); ctx.translate(rcX, rcY);
+      ctx.rotate(nowSec * (0.7 + en * 1.6 + dropGlow * 1.2) * pol);
+      ctx.strokeStyle = priCol; ctx.lineWidth = Math.max(4, tileSize * 0.09); ctx.setLineDash([22, 12]);
+      ctx.beginPath(); ctx.arc(0, 0, rcR, 0, Math.PI * 2); ctx.stroke();
+      ctx.rotate(-nowSec * (1.8 + en * 2.2) * pol);
+      ctx.strokeStyle = secCol; ctx.lineWidth = Math.max(3, tileSize * 0.065); ctx.setLineDash([12, 10]);
+      ctx.beginPath(); ctx.arc(0, 0, rcR * 0.66, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      const rcg = ctx.createRadialGradient(0, 0, 2, 0, 0, rcR * 0.45);
+      rcg.addColorStop(0, '#ffffff'); rcg.addColorStop(0.5, priCol); rcg.addColorStop(1, 'rgba(56,189,248,0)');
+      ctx.fillStyle = rcg; ctx.beginPath(); ctx.arc(0, 0, rcR * 0.45, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // Giant Red-N / Blue-S Horseshoe Magnets with LIVE CRACKLING PLASMA ARCS!
+      const mSpan = tileSize * 11.5, mScroll = camX * 0.22 * tileSize;
+      const mBase = Math.floor(mScroll / mSpan) - 1, mCnt = Math.ceil(viewW / mSpan) + 3;
+      for (let mi = 0; mi < mCnt; mi++) {
+        const idx = mBase + mi, mx = idx * mSpan - mScroll + mSpan * 0.5, my = groundYpx * 0.44, mr = tileSize * 1.38;
+        ctx.strokeStyle = `rgba(56,189,248,${0.22 + beatBump * 0.34})`; ctx.lineWidth = 2; ctx.setLineDash([8, 6]);
         for (let k = 1; k <= 3; k++) {
-          ctx.beginPath(); ctx.ellipse(mx, my, mr * (0.9 + k*0.42), mr * (0.65 + k*0.32), 0, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(mx, my, mr * (0.9 + k * 0.4), mr * (0.65 + k * 0.3), 0, 0, Math.PI * 2); ctx.stroke();
         }
         ctx.setLineDash([]);
-        // Giant U-Magnet silhouette
-        ctx.lineWidth = Math.max(10, tileSize * 0.38); ctx.lineCap = 'butt';
-        ctx.strokeStyle = 'rgba(239,68,68,0.55)';
+        // Horseshoe magnet (flips red/blue poles when polarity flips!)
+        ctx.lineWidth = Math.max(10, tileSize * 0.36); ctx.lineCap = 'butt';
+        ctx.strokeStyle = pol === 1 ? 'rgba(239,68,68,0.68)' : 'rgba(56,189,248,0.68)';
         ctx.beginPath(); ctx.arc(mx, my, mr * 0.72, Math.PI, Math.PI * 1.5); ctx.stroke();
-        ctx.strokeStyle = 'rgba(56,189,248,0.55)';
+        ctx.strokeStyle = pol === 1 ? 'rgba(56,189,248,0.68)' : 'rgba(239,68,68,0.68)';
         ctx.beginPath(); ctx.arc(mx, my, mr * 0.72, Math.PI * 1.5, Math.PI * 2); ctx.stroke();
-      }
-      ctx.restore();
-
-    } else if (b === 'hamster_wheel' || b === 'hamster_arcade') {
-      const span = tileSize * 9.5, off = -((camX * 0.22 * tileSize) % span);
-      for (let x = off - span; x <= viewW + span; x += span) {
-        const cx = x + span*0.5, r = tileSize*(2.5 + beatBump*0.14), cy = groundYpx - r*0.85;
-        ctx.save(); ctx.translate(cx, cy); ctx.rotate(nowSec*(b === 'hamster_arcade' ? 1.8 : 0.9));
-        ctx.strokeStyle = b === 'hamster_arcade' ? 'rgba(244,114,182,0.45)' : 'rgba(120,53,15,0.34)';
-        ctx.lineWidth = Math.max(4, tileSize*0.16); ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.stroke();
-        ctx.lineWidth = Math.max(2, tileSize*0.08);
-        for (let sp = 0; sp < 8; sp++) { const ang = (sp/8)*Math.PI*2; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(Math.cos(ang)*r, Math.sin(ang)*r); ctx.stroke(); }
-        ctx.fillStyle = b === 'hamster_arcade' ? '#38bdf8' : '#fef08a'; ctx.beginPath(); ctx.arc(0,0,tileSize*0.35,0,Math.PI*2); ctx.fill();
-        ctx.restore();
-      }
-    } else if (b === 'sunflower') {
-      const span = tileSize * 7.5, off = -((camX * 0.24 * tileSize) % span);
-      for (let x = off - span; x <= viewW + span; x += span) {
-        const fx = x + span*0.5, sway = Math.sin(nowSec*2.2 + x)*tileSize*0.18, topY = groundYpx - tileSize*(3.7 + beatBump*0.15);
-        ctx.strokeStyle = '#3f6212'; ctx.lineWidth = tileSize*0.22;
-        ctx.beginPath(); ctx.moveTo(fx, groundYpx); ctx.quadraticCurveTo(fx + sway*0.5, groundYpx - tileSize*1.8, fx + sway, topY); ctx.stroke();
-        ctx.fillStyle = '#facc15';
-        for (let k = 0; k < 10; k++) { const a = (k/10)*Math.PI*2 + nowSec*0.2; ctx.beginPath(); ctx.ellipse(fx+sway+Math.cos(a)*tileSize*0.68, topY+Math.sin(a)*tileSize*0.68, tileSize*0.34, tileSize*0.18, a, 0, Math.PI*2); ctx.fill(); }
-        ctx.fillStyle = '#451a03'; ctx.beginPath(); ctx.arc(fx+sway, topY, tileSize*0.48, 0, Math.PI*2); ctx.fill();
-      }
-    } else if (b === 'coral_abyss') {
-      const span = tileSize * 8, off = -((camX * 0.18 * tileSize) % span);
-      for (let x = off - span; x <= viewW + span; x += span) {
-        const jx = x + span*0.5, jy = groundYpx*0.42 + Math.sin(nowSec*2 + x)*tileSize*0.45, jr = tileSize*(0.78 + beatBump*0.1);
-        ctx.save(); ctx.fillStyle = 'rgba(244,114,182,0.34)';
-        ctx.beginPath(); ctx.arc(jx, jy, jr, Math.PI, 0); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = 'rgba(103,232,249,0.35)'; ctx.lineWidth = 2.5;
-        for (let t = -2; t <= 2; t++) { ctx.beginPath(); ctx.moveTo(jx+t*jr*0.32, jy); ctx.quadraticCurveTo(jx+t*jr*0.32+Math.sin(nowSec*4+t)*8, jy+jr*0.9, jx+t*jr*0.32, jy+jr*1.6); ctx.stroke(); }
-        ctx.restore();
-      }
-    } else if (b === 'sakura_shrine') {
-      const span = tileSize * 11, off = -((camX * 0.2 * tileSize) % span);
-      for (let x = off - span; x <= viewW + span; x += span) {
-        const gx = x + span*0.5, gw = tileSize*3.0, gh = tileSize*3.6;
-        ctx.fillStyle = 'rgba(136,19,55,0.48)';
-        ctx.fillRect(gx - gw*0.42, groundYpx - gh, tileSize*0.32, gh);
-        ctx.fillRect(gx + gw*0.42 - tileSize*0.32, groundYpx - gh, tileSize*0.32, gh);
-        ctx.fillRect(gx - gw*0.62, groundYpx - gh, gw*1.24, tileSize*0.32);
-        ctx.fillRect(gx - gw*0.48, groundYpx - gh + tileSize*0.62, gw*0.96, tileSize*0.22);
-      }
-    } else if (b === 'ghost_tower') {
-      ctx.fillStyle = 'rgba(224,231,255,0.92)'; ctx.beginPath(); ctx.arc(sunX, sunY, tileSize*1.05, 0, Math.PI*2); ctx.fill();
-      const span = tileSize * 10, off = -((camX * 0.16 * tileSize) % span);
-      ctx.fillStyle = 'rgba(15,23,42,0.45)';
-      for (let x = off - span; x <= viewW + span; x += span) {
-        const px = x + span*0.5;
-        for (let tier = 0; tier < 3; tier++) {
-          const w = tileSize*(2.8 - tier*0.6), y = groundYpx - tileSize*(1.2 + tier*1.15);
-          ctx.fillRect(px - w*0.35, y, w*0.7, tileSize*1.2);
-          ctx.beginPath(); ctx.moveTo(px-w*0.65, y+tileSize*0.15); ctx.lineTo(px, y-tileSize*0.45); ctx.lineTo(px+w*0.65, y+tileSize*0.15); ctx.closePath(); ctx.fill();
+        // LIVE jagged crackling plasma arc jumping between the two magnetic poles!
+        if (beatBump > 0.32 || en > 0.25 || inDrop) {
+          ctx.strokeStyle = (jp > 0.3 || fs > 0.3) ? '#fef08a' : '#67e8f9';
+          ctx.lineWidth = 2.6 + jp * 2.0;
+          ctx.beginPath();
+          const x0 = mx - mr * 0.72, x1 = mx + mr * 0.72;
+          ctx.moveTo(x0, my);
+          for (let seg = 1; seg <= 5; seg++) {
+            const frac = seg / 6;
+            const jag = Math.sin(nowSec * 42 + seg * 3.1 + idx) * tileSize * (0.28 + en * 0.35);
+            ctx.lineTo(x0 + (x1 - x0) * frac, my + jag);
+          }
+          ctx.lineTo(x1, my); ctx.stroke();
         }
       }
-    }
 
-    // Far & Near Parallax Hills
-    const farSpan = tileSize * 7, farOff = -((camX * 0.16 * tileSize) % farSpan);
-    ctx.fillStyle = p.hillFar; ctx.beginPath(); ctx.moveTo(0, groundYpx);
-    for (let x = farOff - farSpan; x <= viewW + farSpan; x += farSpan) {
-      if (b === 'electric' || b === 'hamster_arcade' || b === 'magnet_lab') {
-        const eqH = 2.2 + ((Math.abs(Math.round(x))%3)*0.7) + beatBump*0.55;
-        ctx.lineTo(x+farSpan*0.1, groundYpx-tileSize*1.6); ctx.lineTo(x+farSpan*0.28, groundYpx-tileSize*eqH); ctx.lineTo(x+farSpan*0.55, groundYpx-tileSize*eqH);
-        ctx.lineTo(x+farSpan*0.6, groundYpx-tileSize*1.3); ctx.lineTo(x+farSpan*0.85, groundYpx-tileSize*2.4); ctx.lineTo(x+farSpan, groundYpx-tileSize*0.8);
-      } else if (b === 'ember') {
-        ctx.lineTo(x+farSpan*0.28, groundYpx-tileSize*2.8); ctx.lineTo(x+farSpan*0.52, groundYpx-tileSize*(4.4+beatBump*0.22)); ctx.lineTo(x+farSpan*0.78, groundYpx-tileSize*2.2); ctx.lineTo(x+farSpan, groundYpx-tileSize*0.9);
-      } else {
-        ctx.quadraticCurveTo(x+farSpan*0.5, groundYpx-tileSize*(3.2+beatBump*0.22), x+farSpan, groundYpx-tileSize*0.5);
+      // Hovering Animated Magnemite Patrol Bots tracking the player's vertical height!
+      const mbSpan = tileSize * 12, mbScroll = camX * 0.28 * tileSize + nowSec * 16;
+      const mbBase = Math.floor(mbScroll / mbSpan) - 1, mbCnt = Math.ceil(viewW / mbSpan) + 3;
+      for (let bi = 0; bi < mbCnt; bi++) {
+        const idx = mbBase + bi, bx = idx * mbSpan - mbScroll + mbSpan * 0.5;
+        const by = groundYpx * (0.30 + (1 - pyNorm) * 0.28) + Math.sin(nowSec * 3.2 + idx * 1.7) * tileSize * 0.28;
+        drawCharacterCube(ctx, bx, by, tileSize * 0.74, 'magnemite', Math.sin(nowSec * 2 + idx) * 0.14 + fs * Math.PI, 1, 1, 'cube', nowSec, 0, 1);
       }
-    }
-    ctx.lineTo(viewW, groundYpx); ctx.closePath(); ctx.fill();
 
-    const nearSpan = tileSize * 5.2, nearOff = -((camX * 0.32 * tileSize) % nearSpan);
-    ctx.fillStyle = p.hillNear; ctx.beginPath(); ctx.moveTo(0, groundYpx);
-    for (let x = nearOff - nearSpan; x <= viewW + nearSpan; x += nearSpan) {
-      if (b === 'electric' || b === 'hamster_arcade' || b === 'magnet_lab') {
-        ctx.lineTo(x+nearSpan*0.2, groundYpx-tileSize*1.5); ctx.lineTo(x+nearSpan*0.45, groundYpx-tileSize*1.5); ctx.lineTo(x+nearSpan*0.5, groundYpx-tileSize*(2.4+beatBump*0.3));
-        ctx.lineTo(x+nearSpan*0.62, groundYpx-tileSize*1.1); ctx.lineTo(x+nearSpan, groundYpx-tileSize*0.4);
-      } else if (b === 'ember') {
-        ctx.lineTo(x+nearSpan*0.32, groundYpx-tileSize*1.9); ctx.lineTo(x+nearSpan*0.66, groundYpx-tileSize*1.2); ctx.lineTo(x+nearSpan, groundYpx-tileSize*0.4);
-      } else {
-        ctx.quadraticCurveTo(x+nearSpan*0.5, groundYpx-tileSize*(1.85+beatBump*0.16), x+nearSpan, groundYpx-tileSize*0.2);
+      // LIVE BEAT- & ACTION-REACTIVE CYBER AUDIO EQUALIZER TOWERS ALONG HORIZON!
+      const barCount = 18, bw = viewW / barCount;
+      for (let i = 0; i < barCount; i++) {
+        const wave = Math.abs(Math.sin(nowSec * (4.5 + dropGlow * 3) + i * 0.55));
+        const bh = tileSize * (0.75 + wave * (1.1 + beatBump * 1.25 + en * 1.15 + dropGlow * 0.8));
+        ctx.fillStyle = i % 2 === 0
+          ? `rgba(56,189,248,${0.26 + beatBump * 0.22})`
+          : `rgba(239,68,68,${0.26 + beatBump * 0.22})`;
+        ctx.fillRect(i * bw + 3, groundYpx - bh, Math.max(4, bw - 6), bh);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(i * bw + 3, groundYpx - bh - 4, Math.max(4, bw - 6), 4);
       }
-    }
-    ctx.lineTo(viewW, groundYpx); ctx.closePath(); ctx.fill();
 
-    // Stage 1 & Stage 14 Foreground Cameo: SpongeBob & Patrick cheering / dancing!
-    if (b === 'meadow' || b === 'jellyfish_jam') {
-      const span = tileSize * 15, off = -((camX * 0.36 * tileSize) % span);
-      ctx.save(); ctx.globalAlpha = 0.93;
-      for (let x = off - span; x <= viewW + span; x += span) {
-        const rx = x + span*0.22, rr = tileSize*1.45;
-        if (b === 'meadow') {
-          ctx.fillStyle = '#78350f'; ctx.strokeStyle = '#451a03'; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.arc(rx, groundYpx, rr, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-          ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.moveTo(rx, groundYpx-rr); ctx.lineTo(rx, groundYpx-rr-tileSize*0.58); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(rx-tileSize*0.32, groundYpx-rr-tileSize*0.42); ctx.lineTo(rx+tileSize*0.32, groundYpx-rr-tileSize*0.42); ctx.stroke();
-        }
-        const px = x + span*0.68, pw = tileSize*2.0, ph = tileSize*2.9;
-        if (b === 'meadow') {
-          ctx.fillStyle = '#16a34a'; ctx.strokeStyle = '#14532d'; ctx.lineWidth = 2.5;
-          [-0.72,-0.34,0,0.34,0.72].forEach(ang => {
-            ctx.save(); ctx.translate(px, groundYpx-ph+tileSize*0.16); ctx.rotate(ang);
-            ctx.beginPath(); ctx.moveTo(-tileSize*0.22,0); ctx.lineTo(0,-tileSize*1.05); ctx.lineTo(tileSize*0.22,0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
-          });
-          ctx.fillStyle = '#f59e0b'; ctx.strokeStyle = '#92400e'; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.ellipse(px, groundYpx-ph*0.45, pw*0.52, ph*0.56, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.arc(px+pw*0.16, groundYpx-ph*0.6, tileSize*0.3, 0, Math.PI*2); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#94a3b8'; ctx.strokeStyle = '#334155';
-          ctx.beginPath(); ctx.arc(px, groundYpx-tileSize*0.42, tileSize*0.38, Math.PI, 0); ctx.lineTo(px+tileSize*0.38, groundYpx); ctx.lineTo(px-tileSize*0.38, groundYpx); ctx.closePath(); ctx.fill(); ctx.stroke();
-        }
-        const bounceP = Math.abs(Math.sin(nowSec*(b === 'jellyfish_jam' ? 8.5 : 6.2) + 0.8))*tileSize*(b === 'jellyfish_jam' ? 0.55 : 0.35);
-        const bounceS = Math.abs(Math.sin(nowSec*(b === 'jellyfish_jam' ? 8.5 : 6.2)))*tileSize*(b === 'jellyfish_jam' ? 0.6 : 0.38);
-        drawCharacterCube(ctx, rx+rr+tileSize*0.55, groundYpx-tileSize*0.52-bounceP, tileSize*0.92, 'patrick', Math.sin(nowSec*7)*0.14, 1, 1, 'cube', nowSec, 0, 1);
-        drawCharacterCube(ctx, px-pw*0.56-tileSize*0.45, groundYpx-tileSize*0.52-bounceS, tileSize*0.92, 'spongebob', -Math.sin(nowSec*7)*0.14, 1, 1, 'cube', nowSec, 0, 1);
-      }
-      ctx.restore();
-    }
-
-    // Ambient Biome Particles & Stage-Specific Dynamic Atmospheric FX!
-    ctx.save();
-    for (let i = 0; i < 18; i++) {
-      const isRising = b === 'axolotl_lagoon' || b === 'coral_abyss' || b === 'gravity_reef' || b === 'ember' || b === 'ghost_tower';
-      const px = ((i*173 - camX*18 + nowSec*(b === 'sakura_shrine' ? -36 : -18)) % (viewW+40) + (viewW+40)) % (viewW+40) - 20;
-      const py = ((i*97 + (isRising ? -nowSec*38 : (b === 'sakura_shrine' ? nowSec*32 : Math.sin(nowSec*2+i)*18))) % groundYpx + groundYpx) % groundYpx;
-      if (b === 'axolotl_lagoon' || b === 'coral_abyss' || b === 'gravity_reef') {
-        ctx.strokeStyle = b === 'gravity_reef' ? 'rgba(94,234,212,0.68)' : 'rgba(255,255,255,0.58)'; ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.arc(px, py, 3.2 + (i%4)*1.5, 0, Math.PI*2); ctx.stroke();
-      } else if (b === 'sakura_shrine') {
-        ctx.fillStyle = 'rgba(255,228,230,0.85)'; ctx.beginPath(); ctx.ellipse(px, py, 5, 2.8, nowSec*2+i, 0, Math.PI*2); ctx.fill();
-      } else {
-        ctx.fillStyle = b === 'ghost_tower' ? 'rgba(94,234,212,0.75)' : b === 'ember' ? 'rgba(251,146,60,0.85)' : (b === 'hamster_arcade' || b === 'jellyfish_jam' || b === 'pinball') ? (i%2 ? 'rgba(56,189,248,0.78)' : 'rgba(244,114,182,0.78)') : b === 'magnet_lab' ? (i%2 ? 'rgba(239,68,68,0.78)' : 'rgba(56,189,248,0.78)') : 'rgba(255,255,255,0.62)';
-        ctx.beginPath(); ctx.arc(px, py, 2.8 + (i%2), 0, Math.PI*2); ctx.fill();
-      }
-    }
-    const fx = st.fxStyle;
-    if (fx === 'speed_lines' || fx === 'star_warp' || fx === 'magnet_sparks') {
-      ctx.strokeStyle = fx === 'star_warp' ? 'rgba(186,230,253,0.34)' : (fx === 'magnet_sparks' ? 'rgba(56,189,248,0.34)' : 'rgba(244,114,182,0.34)');
-      ctx.lineWidth = 2;
-      for (let i = 0; i < 8; i++) {
-        const lx = (((i * 211 - nowSec * 520) % (viewW + 180)) + (viewW + 180)) % (viewW + 180) - 90;
+      // High-Voltage Horizontal Speed-Sparks
+      ctx.strokeStyle = priCol; ctx.globalAlpha = 0.38 + en * 0.35; ctx.lineWidth = 2;
+      for (let i = 0; i < 10; i++) {
+        const lx = (((i * 211 - nowSec * (520 + en * 380)) % (viewW + 180)) + (viewW + 180)) % (viewW + 180) - 90;
         const ly = (i * 89 + 30) % Math.max(80, groundYpx - 30);
-        ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 58, ly); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 64, ly); ctx.stroke();
       }
-    } else if (fx === 'lightning' && beatBump > 0.72) {
-      ctx.fillStyle = `rgba(254, 240, 138, ${(beatBump - 0.72) * 0.45})`;
-      ctx.fillRect(0, 0, viewW, groundYpx);
-    } else if (fx === 'ghost_mist') {
-      const mg = ctx.createLinearGradient(0, groundYpx - tileSize * 2.4, 0, groundYpx);
-      mg.addColorStop(0, 'rgba(167,139,250,0)'); mg.addColorStop(1, 'rgba(94,234,212,0.18)');
-      ctx.fillStyle = mg; ctx.fillRect(0, groundYpx - tileSize * 2.4, viewW, tileSize * 2.4);
-    } else if (fx === 'heat_embers') {
-      const hg = ctx.createLinearGradient(0, groundYpx - tileSize * 2.0, 0, groundYpx);
-      hg.addColorStop(0, 'rgba(249,115,22,0)'); hg.addColorStop(1, `rgba(249,115,22,${0.14 + beatBump * 0.14})`);
-      ctx.fillStyle = hg; ctx.fillRect(0, groundYpx - tileSize * 2.0, viewW, tileSize * 2.0);
-    } else if (fx === 'disco_strobe' && beatBump > 0.6) {
-      ctx.fillStyle = `rgba(244, 114, 182, ${(beatBump - 0.6) * 0.22})`;
-      ctx.fillRect(0, 0, viewW, groundYpx);
-    } else if (fx === 'bubbles') {
-      ctx.strokeStyle = 'rgba(255,255,255,0.52)'; ctx.lineWidth = 2;
-      for (let i = 0; i < 10; i++) {
-        const bx = ((i * 157 - camX * 12 + Math.sin(nowSec * 2 + i) * 18) % (viewW + 40) + (viewW + 40)) % (viewW + 40) - 20;
-        const by = groundYpx - (((nowSec * (44 + (i % 3) * 14) + i * 73) % Math.max(80, groundYpx)));
-        const r = 6 + (i % 4) * 3.5;
-        ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.stroke();
-      }
-    } else if (fx === 'confetti') {
-      const cols = ['#facc15', '#fb923c', '#f472b6', '#4ade80', '#38bdf8'];
-      for (let i = 0; i < 14; i++) {
-        const cx = ((i * 139 - nowSec * 42) % (viewW + 40) + (viewW + 40)) % (viewW + 40) - 20;
-        const cy = ((nowSec * 52 + i * 67) % Math.max(80, groundYpx));
-        ctx.save(); ctx.translate(cx, cy); ctx.rotate(nowSec * 3.5 + i);
-        ctx.fillStyle = cols[i % cols.length]; ctx.fillRect(-5, -3, 10, 6); ctx.restore();
-      }
-    } else if (fx === 'caustics') {
-      ctx.fillStyle = `rgba(165, 243, 252, ${0.10 + beatBump * 0.08})`;
-      for (let i = 0; i < 5; i++) {
-        const sx = ((i * 290 - camX * 14 + Math.sin(nowSec + i) * 32) % (viewW + 180) + (viewW + 180)) % (viewW + 180) - 90;
-        ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx + 68, 0); ctx.lineTo(sx - 28, groundYpx); ctx.lineTo(sx - 84, groundYpx); ctx.closePath(); ctx.fill();
-      }
-    } else if (fx === 'pollen') {
-      ctx.fillStyle = 'rgba(254, 240, 138, 0.72)';
-      for (let i = 0; i < 12; i++) {
-        const px = ((i * 163 - nowSec * 55) % (viewW + 40) + (viewW + 40)) % (viewW + 40) - 20;
-        const py = ((i * 79 + Math.sin(nowSec * 2.5 + i) * 28) % Math.max(80, groundYpx - 20)) + 10;
-        ctx.beginPath(); ctx.arc(px, py, 3 + (i % 3), 0, Math.PI * 2); ctx.fill();
-      }
-    } else if (fx === 'glow_spores') {
-      for (let i = 0; i < 10; i++) {
-        const sx = ((i * 191 - camX * 16) % (viewW + 40) + (viewW + 40)) % (viewW + 40) - 20;
-        const sy = groundYpx - (((nowSec * 26 + i * 83) % Math.max(80, groundYpx)));
-        const r = 6 + Math.sin(nowSec * 4 + i) * 3;
-        const g = ctx.createRadialGradient(sx, sy, 1, sx, sy, r * 2);
-        g.addColorStop(0, i % 2 ? 'rgba(34,211,238,0.75)' : 'rgba(244,114,182,0.75)'); g.addColorStop(1, 'rgba(34,211,238,0)');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, r * 2, 0, Math.PI * 2); ctx.fill();
-      }
-    } else if (fx === 'petal_wind') {
-      ctx.fillStyle = 'rgba(255, 228, 230, 0.85)';
-      for (let i = 0; i < 12; i++) {
-        const px = ((i * 149 - nowSec * 140) % (viewW + 40) + (viewW + 40)) % (viewW + 40) - 20;
-        const py = ((i * 71 + nowSec * 44 + Math.sin(nowSec * 3 + i) * 24) % Math.max(80, groundYpx));
-        ctx.beginPath(); ctx.ellipse(px, py, 6.5, 3.2, nowSec * 3 + i, 0, Math.PI * 2); ctx.fill();
-      }
-    } else if (fx === 'arcade_flash') {
-      ctx.strokeStyle = `rgba(250, 204, 21, ${0.14 + beatBump * 0.22})`; ctx.lineWidth = 3;
-      for (let i = 0; i < 4; i++) {
-        const cx = ((i * 340 - camX * 18) % (viewW + 160) + (viewW + 160)) % (viewW + 160) - 80;
-        const cy = groundYpx * (0.28 + (i % 2) * 0.34);
-        ctx.beginPath(); ctx.arc(cx, cy, 26 + beatBump * 18, 0, Math.PI * 2); ctx.stroke();
-      }
-    } else if (fx === 'vortex_pulse') {
-      ctx.strokeStyle = `rgba(94, 234, 212, ${0.16 + beatBump * 0.18})`; ctx.lineWidth = 2.5;
-      for (let i = 0; i < 3; i++) {
-        const vx = viewW * (0.22 + i * 0.28), vy = groundYpx * 0.45;
-        const vr = 32 + ((nowSec * 48 + i * 28) % 64);
-        ctx.beginPath(); ctx.arc(vx, vy, vr, 0, Math.PI * 2); ctx.stroke();
-      }
+      ctx.restore();
     }
-    ctx.restore();
+
+    // ---- LIVE INTERACTIVE PLAYER-ACTION SHOCKWAVES & RIPPLES OVER BACKGROUND! ----
+    drawBgShockwaves(camX, nowSec);
 
     // Ceiling Barrier (shown in Wing, UFO, Wave, Ball, Spider, OR any Upside-Down Gravity mode!)
     if (player && ((player.mode !== 'cube' && player.mode !== 'robot') || player.gravDir === -1)) {
@@ -6455,7 +7301,7 @@
     const leadRatio = viewW < 640 ? 0.22 : 0.25;
     const camX = (player ? player.x : (menuBeat * TILES_PER_BEAT) % (st.beats * 2)) - (viewW * leadRatio) / tileSize;
 
-    drawBackground(st, camX, beatPhase, nowSec);
+    drawBackground(st, camX, beatPhase, nowSec, beatNow);
     drawWorldObjects(st, camX, nowSec, beatPhase);
 
     const puId = activePowerup ? activePowerup.id : null;
@@ -6706,30 +7552,31 @@
     const btn = e.target.closest('.filter-pill'); if (!btn) return;
     activeFilter = btn.dataset.filter;
     $('theme-filters').querySelectorAll('.filter-pill').forEach(b => b.classList.toggle('active', b === btn));
+    audio.sfxUiClick();
     renderStageGrid();
   });
 
-  $('btn-play').addEventListener('click', () => startGame(true));
-  $('btn-practice-menu').addEventListener('click', () => { practiceMode = !practiceMode; updatePracticeUI(); });
-  $('btn-practice-pause').addEventListener('click', () => { practiceMode = !practiceMode; updatePracticeUI(); });
-  $('btn-turbo-menu').addEventListener('click', () => { turboMode = !turboMode; updateTurboUI(); });
+  $('btn-play').addEventListener('click', () => { audio.sfxUiClick(); startGame(true); });
+  $('btn-practice-menu').addEventListener('click', () => { practiceMode = !practiceMode; updatePracticeUI(); audio.sfxUiClick(); });
+  $('btn-practice-pause').addEventListener('click', () => { practiceMode = !practiceMode; updatePracticeUI(); audio.sfxUiClick(); });
+  $('btn-turbo-menu').addEventListener('click', () => { turboMode = !turboMode; updateTurboUI(); audio.sfxUiClick(); });
   $('btn-practice-hud').addEventListener('click', () => {
-    practiceMode = !practiceMode; updatePracticeUI();
+    practiceMode = !practiceMode; updatePracticeUI(); audio.sfxUiClick();
     showToast(practiceMode ? 'PRACTICE MODE ON' : 'PRACTICE MODE OFF');
   });
   $('btn-test-sound').addEventListener('click', () => {
     audio.sfxTestChime((msg) => { updateMuteIcons(); showToast(msg, 3.2); });
   });
-  $('btn-mute-menu').addEventListener('click', () => { audio.setMuted(!audio.muted); updateMuteIcons(); if (!audio.muted) audio.sfxCoin(); });
-  $('btn-mute-hud').addEventListener('click', () => { audio.setMuted(!audio.muted); updateMuteIcons(); if (!audio.muted) audio.sfxCoin(); });
-  $('btn-pause-hud').addEventListener('click', togglePause);
-  $('btn-resume').addEventListener('click', togglePause);
-  $('btn-restart-pause').addEventListener('click', () => startGame(true));
-  $('btn-menu-pause').addEventListener('click', returnToMenu);
-  $('btn-menu-hud').addEventListener('click', returnToMenu);
-  $('btn-menu-victory').addEventListener('click', returnToMenu);
-  $('btn-replay').addEventListener('click', () => startGame(true));
-  $('btn-next').addEventListener('click', () => { if (stageIdx < STAGES.length - 1) stageIdx++; startGame(true); });
+  $('btn-mute-menu').addEventListener('click', () => { audio.setMuted(!audio.muted); updateMuteIcons(); if (!audio.muted) audio.sfxCoin(0); });
+  $('btn-mute-hud').addEventListener('click', () => { audio.setMuted(!audio.muted); updateMuteIcons(); if (!audio.muted) audio.sfxCoin(0); });
+  $('btn-pause-hud').addEventListener('click', () => { audio.sfxUiClick(); togglePause(); });
+  $('btn-resume').addEventListener('click', () => { audio.sfxUiClick(); togglePause(); });
+  $('btn-restart-pause').addEventListener('click', () => { audio.sfxUiClick(); startGame(true); });
+  $('btn-menu-pause').addEventListener('click', () => { audio.sfxUiClick(); returnToMenu(); });
+  $('btn-menu-hud').addEventListener('click', () => { audio.sfxUiClick(); returnToMenu(); });
+  $('btn-menu-victory').addEventListener('click', () => { audio.sfxUiClick(); returnToMenu(); });
+  $('btn-replay').addEventListener('click', () => { audio.sfxUiClick(); startGame(true); });
+  $('btn-next').addEventListener('click', () => { audio.sfxUiClick(); if (stageIdx < STAGES.length - 1) stageIdx++; startGame(true); });
 
   updateMuteIcons();
   updatePracticeUI();

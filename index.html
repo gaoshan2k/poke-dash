@@ -501,6 +501,40 @@
   }
 
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .powerup-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.86);
+    border: 2px solid #facc15;
+    font-size: 12px;
+    font-weight: 900;
+    color: #fff;
+    letter-spacing: 0.04em;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+    backdrop-filter: blur(8px);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .powerup-chip.hidden { opacity: 0; transform: translateY(10px) scale(0.92); display: none; }
+  .powerup-bar {
+    display: block;
+    width: 48px;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.2);
+    overflow: hidden;
+  }
+  .powerup-fill {
+    display: block;
+    height: 100%;
+    width: 100%;
+    border-radius: 999px;
+    background: #facc15;
+    transition: width 0.08s linear;
+  }
 </style>
 </head>
 <body>
@@ -546,13 +580,19 @@
     </div>
 
     <div class="hud-bottom">
-      <div id="hud-mode" class="mode-chip">
-        <span class="eq-bars" aria-hidden="true">
-          <span class="eq-bar" id="eq0"></span>
-          <span class="eq-bar" id="eq1"></span>
-          <span class="eq-bar" id="eq2"></span>
-        </span>
-        <span id="hud-mode-text">CUBE</span>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <div id="hud-mode" class="mode-chip">
+          <span class="eq-bars" aria-hidden="true">
+            <span class="eq-bar" id="eq0"></span>
+            <span class="eq-bar" id="eq1"></span>
+            <span class="eq-bar" id="eq2"></span>
+          </span>
+          <span id="hud-mode-text">CUBE</span>
+        </div>
+        <div id="hud-powerup" class="powerup-chip hidden">
+          <span id="hud-pu-text">⚡ DOUBLE JUMP</span>
+          <span class="powerup-bar"><span id="hud-pu-fill" class="powerup-fill"></span></span>
+        </div>
       </div>
       <div id="hud-hint" class="hint-chip">Tap to Jump</div>
     </div>
@@ -575,7 +615,7 @@
           </svg>
           <div class="logo-text">
             <h1>POKÉ DASH</h1>
-            <p>15 Unique Worlds · Ball &amp; Gravity</p>
+            <p>15 Worlds · 1.15× Fast Pace · Random Power-Ups</p>
           </div>
         </div>
         <div style="display:flex;align-items:center;gap:7px;">
@@ -614,7 +654,7 @@
           <span id="play-btn-text">PLAY STAGE 1</span>
         </button>
         <button id="btn-practice-menu" class="sec-btn">Practice: OFF</button>
-        <button id="btn-turbo-menu" class="sec-btn">Speed: 1×</button>
+        <button id="btn-turbo-menu" class="sec-btn">Speed: 1.15×</button>
       </div>
     </div>
   </div>
@@ -650,7 +690,7 @@
       <div class="stats-row">
         <div class="stat-box"><div id="v-att" class="stat-val">1</div><div class="stat-lbl">Attempts</div></div>
         <div class="stat-box"><div id="v-coins" class="stat-val">0/3</div><div class="stat-lbl">Badges</div></div>
-        <div class="stat-box"><div id="v-mode" class="stat-val">Normal</div><div class="stat-lbl">Mode</div></div>
+        <div class="stat-box"><div id="v-mode" class="stat-val">Fast 1.15×</div><div class="stat-lbl">Mode</div></div>
       </div>
       <div class="modal-actions">
         <button id="btn-next" class="play-btn">NEXT STAGE</button>
@@ -666,8 +706,9 @@
   'use strict';
 
   // =========================================================================
-  // CONSTANTS & 7-MODE + CUSTOM GRAVITY PHYSICS
+  // CONSTANTS & 7-MODE + CUSTOM GRAVITY + RANDOM POWER-UP PHYSICS
   // =========================================================================
+  const BASE_PACE = 1.15;      // 15% faster global arcade pace!
   const TILES_PER_BEAT = 4.0;
   const GRAVITY = 55.5;
   const JUMP_VEL = 15.8;       // Cube jump: apex = 2.25 tiles
@@ -690,6 +731,16 @@
   const ORB_BUFFER_TIME = 0.19;
   const JUMP_BUFFER_TIME = 0.13;
   const COYOTE_TIME = 0.068;
+
+  const POWERUP_META = {
+    ghost:       { id: 'ghost',       icon: '👻', name: 'GHOST GLASS',   color: '#a5f3fc', dur: 7.0, hint: 'Translucent Phantom Style!' },
+    glide:       { id: 'glide',       icon: '🪶', name: 'FEATHER GLIDE', color: '#fde047', dur: 7.5, hint: 'Hold in Air to Glide Gently!' },
+    super_jump:  { id: 'super_jump',  icon: '🚀', name: 'SUPER JUMP',    color: '#4ade80', dur: 7.0, hint: 'Mega High Jump Boost!' },
+    triple:      { id: 'triple',      icon: '✨', name: 'TRIPLE CLONE',  color: '#f472b6', dur: 7.5, hint: '3× Synchronized Squad!' },
+    double_jump: { id: 'double_jump', icon: '⚡', name: 'DOUBLE JUMP',   color: '#fbbf24', dur: 8.0, hint: 'Tap Mid-Air for Double Jump / Flip!' },
+    star_aura:   { id: 'star_aura',   icon: '🌟', name: 'RAINBOW MAGNET',color: '#c084fc', dur: 7.5, hint: 'Rainbow Glow + Badge Magnet!' }
+  };
+  const POWERUP_IDS = Object.keys(POWERUP_META);
 
   const MODE_META = {
     cube:   { label: 'CUBE',   color: '#22c55e', light: '#86efac', hint: 'Tap to Jump · Hold to Auto-Hop' },
@@ -732,7 +783,7 @@
   // LEVEL BUILDER & 15 COMPLETELY UNIQUE STAGES (Each with Custom Art + Modes)
   // =========================================================================
   function buildStageObjects(spec) {
-    const spikes = [], blocks = [], pads = [], orbs = [], coins = [], portals = [];
+    const spikes = [], blocks = [], pads = [], orbs = [], coins = [], portals = [], powerups = [];
     let coinIdx = 0;
     const addSpike = (b, y = 0, count = 1, flip = false) => {
       for (let i = 0; i < count; i++) spikes.push({ x: b * TILES_PER_BEAT + i, y, flip, w: 1, h: 0.92 });
@@ -748,8 +799,11 @@
     };
     const addCoin = (b, y) => coins.push({ x: b * TILES_PER_BEAT + 0.5, y, idx: coinIdx++, collected: false });
     const addPortal = (b, mode) => portals.push({ x: b * TILES_PER_BEAT, mode, used: false });
-    spec({ addSpike, addBlock, addPad, addOrb, addCoin, addPortal });
-    return { spikes, blocks, pads, orbs, coins, portals };
+    const addPowerup = (b, y = 1.4, kind = 'random') => {
+      powerups.push({ x: b * TILES_PER_BEAT + 0.5, y, kind, collected: false });
+    };
+    spec({ addSpike, addBlock, addPad, addOrb, addCoin, addPortal, addPowerup });
+    return { spikes, blocks, pads, orbs, coins, portals, powerups };
   }
 
   const STAGES = [
@@ -1461,7 +1515,34 @@
     }
   ];
 
-  function sanitizeStageObjects(objs) {
+  // Give EVERY ONE of the 15 stages its own distinct gravity feel & dynamic atmosphere!
+  const STAGE_TWISTS = {
+    route1:         { gravScale: 1.00, fxStyle: 'bubbles',       twist: 'Bikini Bubbles' },
+    hamster_wheel:  { gravScale: 0.95, fxStyle: 'confetti',      twist: 'Bouncy Wheel' },
+    axolotl_lagoon: { gravScale: 0.85, fxStyle: 'caustics',      twist: 'Buoyant Water' },
+    cerulean:       { gravScale: 1.08, fxStyle: 'lightning',     twist: 'Volt Storm' },
+    sunflower_run:  { gravScale: 0.92, fxStyle: 'pollen',        twist: 'Breezy Garden' },
+    coral_abyss:    { gravScale: 0.86, fxStyle: 'glow_spores',   twist: 'Deep Current' },
+    lavender_tower: { gravScale: 0.82, fxStyle: 'ghost_mist',    twist: 'Phantom Float' },
+    hamster_arcade: { gravScale: 1.10, fxStyle: 'speed_lines',   twist: 'Synth Hyperdrive' },
+    sakura_shrine:  { gravScale: 0.88, fxStyle: 'petal_wind',    twist: 'Sakura Drift' },
+    ember:          { gravScale: 1.14, fxStyle: 'heat_embers',   twist: 'Volcanic Pull' },
+    moon_hamster:   { gravScale: 0.62, fxStyle: 'star_warp',     twist: 'Zero-G Moon' },
+    poke_pinball:   { gravScale: 1.12, fxStyle: 'arcade_flash',  twist: 'Pinball Flip' },
+    gravity_reef:   { gravScale: 0.80, fxStyle: 'vortex_pulse',  twist: 'Whirlpool Grav' },
+    jellyfish_jam:  { gravScale: 0.90, fxStyle: 'disco_strobe',  twist: 'Disco Speed' },
+    magnet_lab:     { gravScale: 1.25, fxStyle: 'magnet_sparks', twist: 'Magnet Snap' }
+  };
+  STAGES.forEach(st => {
+    const tw = STAGE_TWISTS[st.id];
+    if (tw) {
+      if (st.gravScale == null) st.gravScale = tw.gravScale;
+      st.fxStyle = tw.fxStyle;
+      st.twist = tw.twist;
+    }
+  });
+
+  function sanitizeStageObjects(objs, st) {
     objs.spikes = objs.spikes.filter(s => {
       for (const bl of objs.blocks) {
         const horizOverlap = s.x + 0.85 > bl.x && s.x + 0.15 < bl.x + bl.w;
@@ -1470,6 +1551,40 @@
       }
       return true;
     });
+    if (!objs.powerups) objs.powerups = [];
+    // Populate 5 fun Mystery ? Power-Up boxes per stage along safe reachable lanes!
+    if (st && objs.powerups.length === 0) {
+      const targetBeats = [
+        5.8,
+        Math.round(st.beats * 0.24),
+        Math.round(st.beats * 0.45),
+        Math.round(st.beats * 0.67),
+        Math.round(st.beats * 0.85)
+      ];
+      const isSafeSpot = (wx, wy) => {
+        for (const bl of objs.blocks) {
+          if (wx + 0.8 > bl.x && wx - 0.8 < bl.x + bl.w && wy + 0.8 > bl.y && wy - 0.8 < bl.y + bl.h) return false;
+        }
+        for (const sp of objs.spikes) {
+          if (Math.abs(wx - (sp.x + 0.5)) < 1.3 && Math.abs(wy - (sp.flip ? sp.y - 0.5 : sp.y + 0.5)) < 1.2) return false;
+        }
+        return true;
+      };
+      for (const b of targetBeats) {
+        const baseX = b * TILES_PER_BEAT + 0.5;
+        let placed = false;
+        for (const dx of [0, -2, 2, -4, 4]) {
+          for (const wy of [1.15, 2.4, 3.6, 5.2]) {
+            if (isSafeSpot(baseX + dx, wy)) {
+              objs.powerups.push({ x: baseX + dx, y: wy, kind: 'random', collected: false });
+              placed = true;
+              break;
+            }
+          }
+          if (placed) break;
+        }
+      }
+    }
     return objs;
   }
 
@@ -2303,6 +2418,14 @@
       this._tone(t + 0.065, 1318.51, 'square', 0.22, 0.24, 3400);
     }
 
+    sfxPowerup() {
+      const ctx = this.ensureCtx(); if (!ctx || this.muted || ctx.state !== 'running') return;
+      const t = ctx.currentTime + 0.001;
+      [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, i) => {
+        this._fmBell(t + i * 0.04, f, 0.18, 0.22, 2.0, 2.2);
+      });
+    }
+
     sfxCrash() {
       const ctx = this.ensureCtx(); if (!ctx || this.muted || ctx.state !== 'running') return;
       const t = ctx.currentTime + 0.001, osc = ctx.createOscillator(), g = ctx.createGain();
@@ -2379,7 +2502,7 @@
   let practiceMode = false;
   let turboMode = false;
 
-  let levelObjs = sanitizeStageObjects(STAGES[0].build());
+  let levelObjs = sanitizeStageObjects(STAGES[0].build(), STAGES[0]);
   let player = null;
   let attempt = 1;
   let deadTimer = 0;
@@ -2390,6 +2513,8 @@
   let particles = [];
   let trail = [];
   let spiderBeams = [];
+  let activePowerup = null;   // { id, timeLeft, maxTime }
+  let lastPowerupId = null;
   let menuBeat = 0;
   let lastFrameTime = performance.now();
 
@@ -2400,7 +2525,7 @@
 
   function currentStage() { return STAGES[stageIdx]; }
   function currentSkin() { return SKINS.find(s => s.id === selectedSkin) || SKINS[0]; }
-  function currentSpeedMult() { return turboMode ? 1.25 : 1.0; }
+  function currentSpeedMult() { return turboMode ? BASE_PACE * 1.22 : BASE_PACE; }
 
   function createPlayer(x = 0, y = 0, mode = 'cube', gravDir = 1, speedScale = 1.0) {
     const onFloor = gravDir === 1 && y <= 0.001;
@@ -2413,6 +2538,8 @@
       speedScale,
       onGround: onFloor || onCeil,
       onSurface: onFloor || onCeil,
+      airJumpsLeft: 1,
+      gliding: false,
       coyote: 0,
       robotBoost: 0,
       rot: 0,
@@ -2454,6 +2581,46 @@
     toastTimer = dur;
   }
 
+  function updatePowerupHud() {
+    const chip = $('hud-powerup');
+    if (!activePowerup) {
+      chip.classList.add('hidden');
+      return;
+    }
+    const meta = POWERUP_META[activePowerup.id];
+    chip.classList.remove('hidden');
+    chip.style.borderColor = meta.color;
+    $('hud-pu-text').textContent = `${meta.icon} ${meta.name}`;
+    $('hud-pu-fill').style.background = meta.color;
+    const pct = Math.max(0, Math.min(100, (activePowerup.timeLeft / activePowerup.maxTime) * 100));
+    $('hud-pu-fill').style.width = pct.toFixed(1) + '%';
+  }
+
+  function clearPowerup() {
+    activePowerup = null;
+    if (player) player.gliding = false;
+    updatePowerupHud();
+  }
+
+  function triggerRandomPowerup(wx, wy, forcedKind = 'random') {
+    let pickId = forcedKind;
+    if (!POWERUP_META[pickId]) {
+      const pool = POWERUP_IDS.filter(id => id !== lastPowerupId);
+      pickId = pool[Math.floor(Math.random() * pool.length)];
+    }
+    lastPowerupId = pickId;
+    const meta = POWERUP_META[pickId];
+    activePowerup = { id: pickId, timeLeft: meta.dur, maxTime: meta.dur };
+    if (player) {
+      player.airJumpsLeft = 1;
+      player.scaleX = 1.28; player.scaleY = 0.78;
+    }
+    audio.sfxPowerup();
+    showToast(`${meta.icon} ${meta.name}! · ${meta.hint}`, 2.1);
+    updatePowerupHud();
+    spawnParticles(wx, wy, 24, [meta.color, '#fef08a', '#f472b6', '#38bdf8', '#ffffff'], 7.2, 0.55, 0.17);
+  }
+
   function updateMuteIcons() {
     const svg = audio.muted
       ? `<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>`
@@ -2472,7 +2639,7 @@
   }
 
   function updateTurboUI() {
-    $('btn-turbo-menu').textContent = turboMode ? 'Turbo: 1.25×' : 'Speed: 1×';
+    $('btn-turbo-menu').textContent = turboMode ? 'Turbo: 1.40×' : 'Speed: 1.15×';
     $('btn-turbo-menu').classList.toggle('turbo-on', turboMode);
   }
 
@@ -2517,11 +2684,11 @@
           </span>
         </div>
         <div class="stage-bar"><span style="width:${best}%"></span></div>
-        <div class="stage-meta"><span>Best</span><span>${best}%</span></div>
+        <div class="stage-meta"><span>${st.twist || 'Fast 1.15×'}</span><span>Best ${best}%</span></div>
       `;
       card.addEventListener('click', () => {
         stageIdx = idx;
-        levelObjs = sanitizeStageObjects(STAGES[idx].build());
+        levelObjs = sanitizeStageObjects(STAGES[idx].build(), STAGES[idx]);
         $('play-btn-text').textContent = `PLAY STAGE ${st.num}`;
         renderStageGrid();
       });
@@ -2977,7 +3144,7 @@
   // =========================================================================
   // GAME FLOW CONTROLS
   // =========================================================================
-  function resetLevelObjects() { levelObjs = sanitizeStageObjects(currentStage().build()); }
+  function resetLevelObjects() { levelObjs = sanitizeStageObjects(currentStage().build(), currentStage()); }
 
   function startGame(resetAttempts = true) {
     const st = currentStage();
@@ -2988,6 +3155,7 @@
     particles = [];
     trail = [];
     spiderBeams = [];
+    clearPowerup();
     const startMode = st.startMode || 'cube';
     player = createPlayer(0, 0, startMode, 1, 1.0);
     holdJump = false;
@@ -3007,19 +3175,21 @@
     updateBadgeHud();
     updateModeHud(startMode);
 
-    audio.startTrack(st, 0, currentSpeedMult());
+    audio.startTrack(st, 0, currentSpeedMult(), 1.0);
   }
 
   function respawnFromCheckpointOrStart() {
     const st = currentStage();
     particles = []; trail = []; spiderBeams = [];
     holdJump = false; jumpBufferTimer = 0; orbBufferTimer = 0; freshTapQueue = false; shakeMag = 0;
+    clearPowerup();
 
     if (practiceMode && checkpoints.length > 0) {
       const cp = checkpoints[checkpoints.length - 1];
       levelObjs.orbs.forEach(o => { if (o.x >= cp.x - 1) o.used = false; });
       levelObjs.pads.forEach(p => { if (p.x >= cp.x - 1) p.used = false; });
       levelObjs.portals.forEach(pt => { if (pt.x >= cp.x - 1) pt.used = false; });
+      if (levelObjs.powerups) levelObjs.powerups.forEach(pu => { if (pu.x >= cp.x - 1) pu.collected = false; });
       player = createPlayer(cp.x, cp.y, cp.mode, cp.gravDir || 1, cp.speedScale || 1.0);
       audio.startTrack(st, cp.x / TILES_PER_BEAT, currentSpeedMult(), player.speedScale || 1.0);
     } else {
@@ -3041,12 +3211,14 @@
     const upTag = player && player.gravDir === -1 ? ' ↑' : '';
     const gTag = st.gravScale && st.gravScale !== 1 ? ` ${st.gravScale}G` : '';
     const spdVal = (player ? player.speedScale : 1) * currentSpeedMult();
-    const spdTag = Math.abs(spdVal - 1) > 0.04 ? ` ${spdVal.toFixed(2).replace(/0$/, '')}×` : '';
+    const spdTag = Math.abs(spdVal - BASE_PACE) > 0.04 ? ` ${spdVal.toFixed(2).replace(/0$/, '')}×` : '';
     $('hud-mode-text').textContent = `${m.label}${upTag}${gTag}${spdTag}`;
     $('hud-mode').style.borderColor = (player && player.gravDir === -1) ? '#22d3ee' : m.color;
-    $('hud-hint').textContent = (player && player.gravDir === -1 && (mode === 'cube' || mode === 'robot'))
-      ? 'Upside-Down Gravity! Tap to Jump DOWN from Ceiling!'
-      : m.hint;
+    $('hud-hint').textContent = activePowerup
+      ? POWERUP_META[activePowerup.id].hint
+      : ((player && player.gravDir === -1 && (mode === 'cube' || mode === 'robot'))
+        ? 'Upside-Down Gravity! Tap to Jump DOWN from Ceiling!'
+        : m.hint);
   }
 
   function togglePause() {
@@ -3069,6 +3241,7 @@
 
   function returnToMenu() {
     audio.stopMusic();
+    clearPowerup();
     gameState = 'menu';
     player = null;
     $('hud').classList.add('hidden');
@@ -3116,7 +3289,7 @@
     $('v-subtitle').textContent = `Stage ${st.num}: ${st.name}`;
     $('v-att').textContent = attempt;
     $('v-coins').textContent = `${collectedCoins.filter(Boolean).length}/3`;
-    $('v-mode').textContent = practiceMode ? 'Practice' : (turboMode ? 'Turbo 1.25×' : 'Normal');
+    $('v-mode').textContent = practiceMode ? 'Practice' : (turboMode ? 'Turbo 1.40×' : 'Fast 1.15×');
     [0, 1, 2].forEach(i => $('v-b' + i).classList.toggle('earned', collectedCoins[i]));
     $('btn-next').style.display = stageIdx < STAGES.length - 1 ? 'inline-flex' : 'none';
     if (stageIdx < STAGES.length - 1) $('btn-next').textContent = `NEXT: STAGE ${stageIdx + 2}`;
@@ -3135,7 +3308,7 @@
   }
 
   // =========================================================================
-  // 7-MODE + CUSTOM GRAVITY SIMULATION STEP
+  // 7-MODE + CUSTOM GRAVITY + RANDOM POWER-UP SIMULATION STEP
   // =========================================================================
   function doSpiderTeleport() {
     const oldY = player.y;
@@ -3159,18 +3332,33 @@
     player.prevY = player.y;
     player.vy = 0;
     player.onSurface = true;
+    player.airJumpsLeft = 1;
     player.scaleX = 1.28; player.scaleY = 0.72;
     spiderBeams.push({ x: player.x + 0.5, y0: oldY + 0.45, y1: player.y + 0.45, life: 0.24, maxLife: 0.24 });
     audio.sfxSpider();
     spawnParticles(player.x + 0.5, player.y + 0.45, 12, ['#ef4444','#fef08a','#ffffff'], 5.5, 0.3, 0.14);
   }
 
-  function updatePlaying(dt) {
+  function updatePlaying(dt, realDt = dt) {
     const st = currentStage();
     const finishX = st.beats * TILES_PER_BEAT;
     const gScale = st.gravScale || 1.0;
     const gSqrt = Math.sqrt(gScale);
-    const vx = (st.bpm * currentSpeedMult() * (player.speedScale || 1.0) / 60) * TILES_PER_BEAT;
+    const vx = (st.bpm * (player.speedScale || 1.0) / 60) * TILES_PER_BEAT;
+
+    // Tick active power-up timer in real seconds
+    if (activePowerup) {
+      activePowerup.timeLeft -= realDt;
+      if (activePowerup.timeLeft <= 0) {
+        clearPowerup();
+        updateModeHud(player.mode);
+      } else {
+        updatePowerupHud();
+      }
+    }
+    const puId = activePowerup ? activePowerup.id : null;
+    const jumpBoostMult = puId === 'super_jump' ? 1.13 : 1.0;
+    player.gliding = false;
 
     if (practiceMode && player.x > 16) {
       const lastCpX = checkpoints.length ? checkpoints[checkpoints.length - 1].x : 0;
@@ -3180,13 +3368,13 @@
       }
     }
 
-    // Lock world position directly to the live music beat clock across ALL 15 stages (even across Speed Portals!)
+    // Lock world position directly to the live 1.15x music beat clock across ALL 15 stages!
     const targetBeat = audio.getCurrentBeat();
     const beatX = targetBeat * TILES_PER_BEAT;
     player.x = Math.abs(beatX - player.x) < 6 ? beatX : player.x + vx * dt;
 
-    if (jumpBufferTimer > 0) jumpBufferTimer -= dt;
-    if (orbBufferTimer > 0) orbBufferTimer -= dt;
+    if (jumpBufferTimer > 0) jumpBufferTimer -= realDt;
+    if (orbBufferTimer > 0) orbBufferTimer -= realDt;
     const tappedNow = freshTapQueue;
     freshTapQueue = false;
 
@@ -3212,7 +3400,7 @@
             updateModeHud(player.mode);
             spawnParticles(o.x, o.y, 16, ['#22d3ee','#e879f9','#fff'], 6.2, 0.36, 0.15);
           } else {
-            player.vy = ORB_VEL * gSqrt * player.gravDir;
+            player.vy = ORB_VEL * jumpBoostMult * gSqrt * player.gravDir;
             player.onGround = false; player.onSurface = false; player.coyote = 0; player.robotBoost = 0;
             player.scaleX = 0.82; player.scaleY = 1.24;
             audio.sfxOrb();
@@ -3224,19 +3412,35 @@
       }
     }
 
-    // ---- 7-MODE + CUSTOM GRAVITY PHYSICS ----
+    // ---- 7-MODE + CUSTOM GRAVITY + POWER-UP PHYSICS ----
     if (player.mode === 'cube') {
-      if (player.onGround) player.coyote = COYOTE_TIME;
+      if (player.onGround) { player.coyote = COYOTE_TIME; player.airJumpsLeft = 1; }
       else player.coyote = Math.max(0, player.coyote - dt);
 
       if (!orbTriggered && (holdJump || jumpBufferTimer > 0) && player.coyote > 0) {
-        player.vy = JUMP_VEL * gSqrt * player.gravDir;
+        player.vy = JUMP_VEL * jumpBoostMult * gSqrt * player.gravDir;
         player.onGround = false; player.onSurface = false; player.coyote = 0; jumpBufferTimer = 0;
         player.scaleX = 0.8; player.scaleY = 1.24;
         audio.sfxJump();
-        spawnParticles(player.x + 0.35, player.y + (player.gravDir === 1 ? 0.05 : 0.88), 6, ['#fff', currentSkin().particleColors[0]], 3.2, 0.25, 0.12);
+        spawnParticles(player.x + 0.35, player.y + (player.gravDir === 1 ? 0.05 : 0.88), 6, puId === 'super_jump' ? ['#4ade80','#fef08a','#fff'] : ['#fff', currentSkin().particleColors[0]], 3.5, 0.25, 0.12);
+      } else if (!orbTriggered && puId === 'double_jump' && tappedNow && player.coyote <= 0 && player.airJumpsLeft > 0) {
+        // Mid-Air Double Jump!
+        player.airJumpsLeft = 0; jumpBufferTimer = 0;
+        player.vy = JUMP_VEL * 0.94 * gSqrt * player.gravDir;
+        player.scaleX = 0.78; player.scaleY = 1.28;
+        audio.sfxOrb();
+        spawnParticles(player.x + 0.5, player.y + 0.35, 14, ['#fbbf24','#fef08a','#fff'], 5.2, 0.34, 0.14);
       }
+
       player.vy -= GRAVITY * gScale * player.gravDir * dt;
+      // Feather Glide: holding tap while falling slows descent gently!
+      if (puId === 'glide' && holdJump && !player.onGround && player.vy * player.gravDir < -2.6) {
+        const cap = 2.8 * gSqrt;
+        if (player.gravDir === 1) player.vy = Math.max(-cap, player.vy);
+        else player.vy = Math.min(cap, player.vy);
+        player.gliding = true;
+        if (Math.random() < 0.35) spawnParticles(player.x + 0.3, player.y + 0.5, 1, ['#fde047','#fff'], 1.8, 0.3, 0.11);
+      }
       player.y += player.vy * dt;
       if (player.y <= 0) {
         if (!player.onGround && player.gravDir === 1 && player.vy < -6) { player.scaleX = 1.22; player.scaleY = 0.8; }
@@ -3250,20 +3454,27 @@
         player.onGround = false;
       }
       player.onSurface = player.onGround;
+      if (player.onGround) player.airJumpsLeft = 1;
 
-      if (!player.onGround) player.rot += dt * 6.4 * player.gravDir;
+      if (!player.onGround) player.rot += dt * (player.gliding ? 2.2 : 6.4) * player.gravDir;
       else player.rot += (Math.round(player.rot / (Math.PI / 2)) * (Math.PI / 2) - player.rot) * Math.min(1, dt * 24);
 
     } else if (player.mode === 'robot') {
-      if (player.onGround) player.coyote = COYOTE_TIME;
+      if (player.onGround) { player.coyote = COYOTE_TIME; player.airJumpsLeft = 1; }
       else player.coyote = Math.max(0, player.coyote - dt);
 
       if (!orbTriggered && (holdJump || jumpBufferTimer > 0) && player.coyote > 0) {
-        player.vy = ROBOT_JUMP_VEL * gSqrt * player.gravDir; player.robotBoost = ROBOT_BOOST_MAX;
+        player.vy = ROBOT_JUMP_VEL * jumpBoostMult * gSqrt * player.gravDir; player.robotBoost = ROBOT_BOOST_MAX;
         player.onGround = false; player.onSurface = false; player.coyote = 0; jumpBufferTimer = 0;
         player.scaleX = 0.82; player.scaleY = 1.24;
         audio.sfxJump();
         spawnParticles(player.x + 0.4, player.y + (player.gravDir === 1 ? 0.05 : 0.88), 7, ['#fde047','#fb923c','#fff'], 3.5, 0.25, 0.12);
+      } else if (!orbTriggered && puId === 'double_jump' && tappedNow && player.coyote <= 0 && player.airJumpsLeft > 0) {
+        player.airJumpsLeft = 0; jumpBufferTimer = 0;
+        player.vy = ROBOT_JUMP_VEL * 1.08 * gSqrt * player.gravDir; player.robotBoost = ROBOT_BOOST_MAX * 0.65;
+        player.scaleX = 0.8; player.scaleY = 1.26;
+        audio.sfxOrb();
+        spawnParticles(player.x + 0.5, player.y + 0.35, 14, ['#fbbf24','#fef08a','#fff'], 5.2, 0.34, 0.14);
       }
       if (holdJump && player.robotBoost > 0) {
         player.vy += ROBOT_BOOST_ACCEL * gScale * player.gravDir * dt;
@@ -3272,6 +3483,12 @@
         player.robotBoost = 0;
       }
       player.vy -= GRAVITY * gScale * player.gravDir * dt;
+      if (puId === 'glide' && holdJump && !player.onGround && player.vy * player.gravDir < -2.6) {
+        const cap = 2.8 * gSqrt;
+        if (player.gravDir === 1) player.vy = Math.max(-cap, player.vy);
+        else player.vy = Math.min(cap, player.vy);
+        player.gliding = true;
+      }
       player.y += player.vy * dt;
       if (player.y <= 0) {
         if (!player.onGround && player.gravDir === 1 && player.vy < -6) { player.scaleX = 1.2; player.scaleY = 0.82; }
@@ -3285,11 +3502,17 @@
         player.onGround = false;
       }
       player.onSurface = player.onGround;
+      if (player.onGround) player.airJumpsLeft = 1;
       player.rot += (0 - player.rot) * Math.min(1, dt * 18);
 
     } else if (player.mode === 'fly') {
       const accel = (holdJump ? FLY_UP_ACCEL : FLY_DOWN_ACCEL) * player.gravDir;
       player.vy = Math.max(-FLY_MAX_VY, Math.min(FLY_MAX_VY, player.vy + accel * dt));
+      if (puId === 'glide' && !holdJump && player.vy * player.gravDir < -3.2) {
+        if (player.gravDir === 1) player.vy = Math.max(-3.2, player.vy);
+        else player.vy = Math.min(3.2, player.vy);
+        player.gliding = true;
+      }
       player.y += player.vy * dt;
       if (player.y <= 0) { player.y = 0; player.vy = Math.max(0, player.vy); player.onGround = true; }
       else if (player.y + 0.92 >= CEIL_Y) { player.y = CEIL_Y - 0.92; player.vy = Math.min(0, player.vy); player.onGround = false; }
@@ -3298,13 +3521,14 @@
 
     } else if (player.mode === 'ufo') {
       if (!orbTriggered && tappedNow) {
-        player.vy = UFO_HOP_VEL * gSqrt * player.gravDir;
+        player.vy = UFO_HOP_VEL * jumpBoostMult * gSqrt * player.gravDir;
         player.scaleX = 1.24; player.scaleY = 0.80;
         audio.sfxJump();
         spawnParticles(player.x + 0.5, player.y + (player.gravDir === 1 ? 0.1 : 0.82), 8, ['#f97316','#fef08a','#fff'], 4.2, 0.28, 0.13);
       }
       player.vy -= UFO_GRAVITY * gScale * player.gravDir * dt;
-      const maxFall = Math.abs(UFO_MAX_FALL) * gSqrt;
+      const maxFall = (puId === 'glide' && holdJump ? 3.0 : Math.abs(UFO_MAX_FALL)) * gSqrt;
+      if (puId === 'glide' && holdJump && player.vy * player.gravDir < -2.6) player.gliding = true;
       if (player.gravDir === 1) player.vy = Math.max(-maxFall, player.vy);
       else player.vy = Math.min(maxFall, player.vy);
       player.y += player.vy * dt;
@@ -3323,19 +3547,34 @@
       player.rot += (targetRot - player.rot) * Math.min(1, dt * 28);
 
     } else if (player.mode === 'ball') {
-      if (player.onSurface) player.coyote = COYOTE_TIME;
+      if (player.onSurface) { player.coyote = COYOTE_TIME; player.airJumpsLeft = 1; }
       else player.coyote = Math.max(0, player.coyote - dt);
 
       if (!orbTriggered && (tappedNow || jumpBufferTimer > 0) && player.coyote > 0) {
         player.gravDir = -player.gravDir;
-        player.vy = -player.gravDir * 2.8 * gSqrt;
+        player.vy = -player.gravDir * (puId === 'super_jump' ? 4.4 : 2.8) * gSqrt;
         player.onSurface = false; player.coyote = 0; jumpBufferTimer = 0;
         player.scaleX = 1.2; player.scaleY = 0.82;
         audio.sfxFlip();
         updateModeHud(player.mode);
         spawnParticles(player.x + 0.5, player.y + 0.45, 9, ['#a855f7','#e9d5ff','#fff'], 4.5, 0.3, 0.13);
+      } else if (!orbTriggered && puId === 'double_jump' && tappedNow && player.coyote <= 0 && player.airJumpsLeft > 0) {
+        // Free Mid-Air Gravity Flip in Ball mode!
+        player.airJumpsLeft = 0; jumpBufferTimer = 0;
+        player.gravDir = -player.gravDir;
+        player.vy = -player.gravDir * 4.8 * gSqrt;
+        player.scaleX = 1.24; player.scaleY = 0.78;
+        audio.sfxFlip();
+        updateModeHud(player.mode);
+        spawnParticles(player.x + 0.5, player.y + 0.45, 16, ['#fbbf24','#22d3ee','#fff'], 5.8, 0.36, 0.15);
       }
       player.vy -= BALL_GRAVITY * gScale * player.gravDir * dt;
+      if (puId === 'glide' && holdJump && !player.onSurface && player.vy * player.gravDir < -3.2) {
+        const cap = 3.2 * gSqrt;
+        if (player.gravDir === 1) player.vy = Math.max(-cap, player.vy);
+        else player.vy = Math.min(cap, player.vy);
+        player.gliding = true;
+      }
       player.y += player.vy * dt;
       if (player.y <= 0) {
         player.y = 0; player.vy = Math.max(0, player.vy);
@@ -3345,13 +3584,15 @@
         player.onSurface = (player.gravDir === -1);
       } else player.onSurface = false;
       player.onGround = player.onSurface;
+      if (player.onSurface) player.airJumpsLeft = 1;
       player.rot += dt * 9.5 * player.gravDir;
 
     } else if (player.mode === 'spider') {
-      if (player.onSurface) player.coyote = COYOTE_TIME;
+      if (player.onSurface) { player.coyote = COYOTE_TIME; player.airJumpsLeft = 1; }
       else player.coyote = Math.max(0, player.coyote - dt);
 
-      if (!orbTriggered && (tappedNow || jumpBufferTimer > 0) && player.coyote > 0) {
+      if (!orbTriggered && (tappedNow || jumpBufferTimer > 0) && (player.coyote > 0 || (puId === 'double_jump' && tappedNow && player.airJumpsLeft > 0))) {
+        if (player.coyote <= 0) player.airJumpsLeft = 0;
         jumpBufferTimer = 0; player.coyote = 0;
         doSpiderTeleport();
         updateModeHud(player.mode);
@@ -3367,14 +3608,28 @@
         } else player.onSurface = false;
       }
       player.onGround = player.onSurface;
+      if (player.onSurface) player.airJumpsLeft = 1;
       player.rot = 0;
     }
 
     player.scaleX += (1 - player.scaleX) * Math.min(1, dt * 14);
     player.scaleY += (1 - player.scaleY) * Math.min(1, dt * 14);
 
-    trail.push({ x: player.x + 0.5, y: player.y + 0.48, mode: player.mode });
-    if (trail.length > (player.mode === 'wave' ? 52 : 26)) trail.shift();
+    trail.push({ x: player.x + 0.5, y: player.y + 0.48, mode: player.mode, rot: player.rot, gravDir: player.gravDir });
+    if (trail.length > (player.mode === 'wave' ? 52 : 28)) trail.shift();
+
+    // ---- Mystery ? Power-Up Box Pickups! ----
+    if (levelObjs.powerups) {
+      for (const pu of levelObjs.powerups) {
+        if (pu.collected) continue;
+        const dx = (player.x + 0.5) - pu.x, dy = (player.y + 0.5) - pu.y;
+        if (dx * dx + dy * dy <= 1.28 * 1.28) {
+          pu.collected = true;
+          triggerRandomPowerup(pu.x, pu.y, pu.kind);
+          updateModeHud(player.mode);
+        }
+      }
+    }
 
     // ---- Mode, Gravity & Speed Portals ----
     for (const pt of levelObjs.portals) {
@@ -3406,6 +3661,7 @@
           player.gravDir = 1;
           player.robotBoost = 0;
           player.rot = 0;
+          player.airJumpsLeft = 1;
           player.scaleX = 1.3; player.scaleY = 0.78;
           audio.sfxPortal();
           showToast(`${meta.label} MODE!`, 1.3);
@@ -3455,7 +3711,7 @@
         if (bl.style === 'bumper') {
           player.y = top;
           player.vy = 16.5 * gSqrt;
-          player.onGround = false; player.onSurface = false; player.coyote = 0;
+          player.onGround = false; player.onSurface = false; player.coyote = 0; player.airJumpsLeft = 1;
           player.scaleX = 0.78; player.scaleY = 1.28;
           audio.sfxPad();
           spawnParticles(player.x + 0.5, top + 0.1, 14, ['#f472b6','#facc15','#38bdf8','#fff'], 6.0, 0.35, 0.14);
@@ -3465,7 +3721,7 @@
           player.scaleX = 1.2; player.scaleY = 0.82;
         }
         player.y = top; player.vy = 0;
-        if (player.gravDir === 1) { player.onGround = true; player.onSurface = true; }
+        if (player.gravDir === 1) { player.onGround = true; player.onSurface = true; player.airJumpsLeft = 1; }
         continue;
       }
 
@@ -3474,14 +3730,14 @@
         if (bl.style === 'bumper') {
           player.y = bot - 0.9;
           player.vy = -16.5 * gSqrt;
-          player.onGround = false; player.onSurface = false; player.coyote = 0;
+          player.onGround = false; player.onSurface = false; player.coyote = 0; player.airJumpsLeft = 1;
           player.scaleX = 0.78; player.scaleY = 1.28;
           audio.sfxPad();
           spawnParticles(player.x + 0.5, bot - 0.1, 14, ['#f472b6','#facc15','#38bdf8','#fff'], 6.0, 0.35, 0.14);
           continue;
         }
         player.y = bot - 0.9; player.vy = 0;
-        if (player.gravDir === -1) { player.onGround = true; player.onSurface = true; }
+        if (player.gravDir === -1) { player.onGround = true; player.onSurface = true; player.airJumpsLeft = 1; }
         continue;
       }
 
@@ -3503,11 +3759,17 @@
       }
     }
 
-    // ---- Collectible Badges ----
+    // ---- Collectible Badges (with Triple Clone wider reach & Rainbow Magnet pull!) ----
+    const coinRad = puId === 'triple' ? 2.1 : (puId === 'star_aura' ? 1.5 : 0.95);
     for (const cn of levelObjs.coins) {
       if (cn.collected) continue;
       const dx = (player.x + 0.5) - cn.x, dy = (player.y + 0.5) - cn.y;
-      if (dx * dx + dy * dy <= 0.95 * 0.95) {
+      const distSq = dx * dx + dy * dy;
+      if (puId === 'star_aura' && distSq < 25) {
+        cn.x += dx * Math.min(1, realDt * 9);
+        cn.y += dy * Math.min(1, realDt * 9);
+      }
+      if (distSq <= coinRad * coinRad) {
         cn.collected = true; collectedCoins[cn.idx] = true; updateBadgeHud();
         audio.sfxCoin(); showToast(`BADGE ${cn.idx + 1}/3!`, 1.2);
         spawnParticles(cn.x, cn.y, 18, ['#fef08a','#facc15','#fff','#fb923c'], 6, 0.45, 0.15);
@@ -4457,7 +4719,7 @@
       ctx.restore();
     }
 
-    // Ambient Biome Particles
+    // Ambient Biome Particles & Stage-Specific Dynamic Atmospheric FX!
     ctx.save();
     for (let i = 0; i < 18; i++) {
       const isRising = b === 'axolotl_lagoon' || b === 'coral_abyss' || b === 'gravity_reef' || b === 'ember' || b === 'ghost_tower';
@@ -4472,6 +4734,30 @@
         ctx.fillStyle = b === 'ghost_tower' ? 'rgba(94,234,212,0.75)' : b === 'ember' ? 'rgba(251,146,60,0.85)' : (b === 'hamster_arcade' || b === 'jellyfish_jam' || b === 'pinball') ? (i%2 ? 'rgba(56,189,248,0.78)' : 'rgba(244,114,182,0.78)') : b === 'magnet_lab' ? (i%2 ? 'rgba(239,68,68,0.78)' : 'rgba(56,189,248,0.78)') : 'rgba(255,255,255,0.62)';
         ctx.beginPath(); ctx.arc(px, py, 2.8 + (i%2), 0, Math.PI*2); ctx.fill();
       }
+    }
+    const fx = st.fxStyle;
+    if (fx === 'speed_lines' || fx === 'star_warp' || fx === 'magnet_sparks') {
+      ctx.strokeStyle = fx === 'star_warp' ? 'rgba(186,230,253,0.34)' : (fx === 'magnet_sparks' ? 'rgba(56,189,248,0.34)' : 'rgba(244,114,182,0.34)');
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 8; i++) {
+        const lx = (((i * 211 - nowSec * 520) % (viewW + 180)) + (viewW + 180)) % (viewW + 180) - 90;
+        const ly = (i * 89 + 30) % Math.max(80, groundYpx - 30);
+        ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 58, ly); ctx.stroke();
+      }
+    } else if (fx === 'lightning' && beatBump > 0.72) {
+      ctx.fillStyle = `rgba(254, 240, 138, ${(beatBump - 0.72) * 0.45})`;
+      ctx.fillRect(0, 0, viewW, groundYpx);
+    } else if (fx === 'ghost_mist') {
+      const mg = ctx.createLinearGradient(0, groundYpx - tileSize * 2.4, 0, groundYpx);
+      mg.addColorStop(0, 'rgba(167,139,250,0)'); mg.addColorStop(1, 'rgba(94,234,212,0.18)');
+      ctx.fillStyle = mg; ctx.fillRect(0, groundYpx - tileSize * 2.4, viewW, tileSize * 2.4);
+    } else if (fx === 'heat_embers') {
+      const hg = ctx.createLinearGradient(0, groundYpx - tileSize * 2.0, 0, groundYpx);
+      hg.addColorStop(0, 'rgba(249,115,22,0)'); hg.addColorStop(1, `rgba(249,115,22,${0.14 + beatBump * 0.14})`);
+      ctx.fillStyle = hg; ctx.fillRect(0, groundYpx - tileSize * 2.0, viewW, tileSize * 2.0);
+    } else if (fx === 'disco_strobe' && beatBump > 0.6) {
+      ctx.fillStyle = `rgba(244, 114, 182, ${(beatBump - 0.6) * 0.22})`;
+      ctx.fillRect(0, 0, viewW, groundYpx);
     }
     ctx.restore();
 
@@ -4532,7 +4818,6 @@
       ctx.fillStyle = mainCol; ctx.fill(); ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5; ctx.stroke();
       ctx.fillStyle = '#fef08a'; ctx.fillRect(-pw*0.28, -ph*0.45, pw*0.56, ph*0.35);
       if (isFlip) {
-        // Floating gravity-flip chevron above pad!
         const lift = Math.sin(nowSec * 9) * 3;
         ctx.strokeStyle = '#a5f3fc'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(-pw*0.2, -ph*0.85 - lift); ctx.lineTo(0, -ph*1.45 - lift); ctx.lineTo(pw*0.2, -ph*0.85 - lift); ctx.stroke();
@@ -4547,7 +4832,6 @@
       const r = tileSize * (0.44 + beatBump*0.08 + Math.sin(nowSec*8)*0.03);
       ctx.save();
       if (o.kind === 'flip') {
-        // Glowing Cyan/Magenta Gravity-Flip Ring with rotating dash + up/down arrows!
         ctx.strokeStyle = o.used ? 'rgba(255,255,255,0.35)' : '#22d3ee'; ctx.lineWidth = 3.8;
         ctx.setLineDash([7, 5]); ctx.lineDashOffset = -nowSec * 36;
         ctx.beginPath(); ctx.arc(ox, oy, r * 1.32, 0, Math.PI * 2); ctx.stroke();
@@ -4555,7 +4839,6 @@
         ctx.beginPath(); ctx.arc(ox, oy, r * 0.84, 0, Math.PI * 2);
         ctx.fillStyle = o.used ? '#64748b' : '#c026d3'; ctx.fill();
         ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5; ctx.stroke();
-        // Crisp ⇅ gravity-flip double arrows inside orb
         ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(ox, oy - r*0.44); ctx.lineTo(ox, oy + r*0.44);
@@ -4570,6 +4853,39 @@
         ctx.beginPath(); ctx.arc(ox-r*0.22, oy-r*0.22, r*0.2, 0, Math.PI*2); ctx.fillStyle = '#fff'; ctx.fill();
       }
       ctx.restore();
+    }
+
+    // Rainbow Glowing Mystery ? Power-Up Boxes!
+    if (levelObjs.powerups) {
+      for (const pu of levelObjs.powerups) {
+        if (pu.collected || pu.x + 1.5 < minX || pu.x - 1.5 > maxX) continue;
+        const bx = worldToScreenX(pu.x, camX);
+        const by = worldToScreenY(pu.y) + Math.sin(nowSec * 5.2 + pu.x) * tileSize * 0.16;
+        const sz = tileSize * (0.86 + beatBump * 0.08);
+        const hue = (nowSec * 150 + pu.x * 20) % 360;
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(Math.sin(nowSec * 3.4 + pu.x) * 0.14);
+        // Rainbow glow aura
+        const rg = ctx.createRadialGradient(0, 0, sz*0.2, 0, 0, sz*1.05);
+        rg.addColorStop(0, `hsla(${hue}, 95%, 65%, 0.75)`); rg.addColorStop(1, `hsla(${hue}, 95%, 65%, 0)`);
+        ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(0, 0, sz*1.05, 0, Math.PI*2); ctx.fill();
+        // Rainbow gradient mystery cube
+        const bg = ctx.createLinearGradient(-sz/2, -sz/2, sz/2, sz/2);
+        bg.addColorStop(0, `hsl(${hue}, 95%, 60%)`);
+        bg.addColorStop(1, `hsl(${(hue + 95) % 360}, 95%, 56%)`);
+        roundRectPath(ctx, -sz/2, -sz/2, sz, sz, sz*0.24);
+        ctx.fillStyle = bg; ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke();
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.5; ctx.stroke();
+        // Bold '?' emblem
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `900 ${Math.round(sz * 0.66)}px "Trebuchet MS", sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'rgba(15,23,42,0.85)'; ctx.shadowBlur = 4;
+        ctx.fillText('?', 0, 1);
+        ctx.restore();
+      }
     }
 
     // Collectible Badges
@@ -4603,7 +4919,6 @@
       ctx.beginPath(); ctx.ellipse(px, pyCenter, pw*0.34, ph*0.38, 0, 0, Math.PI*2); ctx.stroke();
       ctx.setLineDash([]);
 
-      // Crisp floating Mode/Gravity/Speed Pill Badge above portal!
       const tagY = pyCenter - ph*0.48 - 10;
       ctx.font = `900 ${Math.max(12, Math.round(tileSize*0.28))}px "Trebuchet MS", sans-serif`;
       const tw = ctx.measureText(meta.label).width + 14;
@@ -4661,6 +4976,8 @@
     drawBackground(st, camX, beatPhase, nowSec);
     drawWorldObjects(st, camX, nowSec, beatPhase);
 
+    const puId = activePowerup ? activePowerup.id : null;
+
     // Draw player trail (crisp glowing neon zig-zag ribbon in WAVE mode!)
     if (player && !player.dead && trail.length > 1) {
       if (player.mode === 'wave') {
@@ -4678,7 +4995,8 @@
         const sk = currentSkin();
         for (let i = 0; i < trail.length; i++) {
           const tr = trail[i], frac = i / trail.length;
-          ctx.fillStyle = sk.trailColor; ctx.globalAlpha = frac * 0.45;
+          ctx.fillStyle = puId === 'ghost' ? 'rgba(165,243,252,0.5)' : (puId === 'star_aura' ? `hsla(${(nowSec*240 + i*14)%360},95%,62%,0.65)` : sk.trailColor);
+          ctx.globalAlpha = frac * (puId === 'ghost' ? 0.28 : 0.45);
           const sz = tileSize * 0.52 * frac;
           ctx.fillRect(worldToScreenX(tr.x, camX) - sz/2, worldToScreenY(tr.y) - sz/2, sz, sz);
         }
@@ -4691,7 +5009,75 @@
       const hop = Math.abs(Math.sin(beatNow * Math.PI)) * tileSize * 0.88;
       drawCharacterCube(ctx, px, worldToScreenY(0.5) - hop, tileSize * 0.96, selectedSkin, Math.sin(beatNow*Math.PI)*0.16, 1, 1, 'cube', nowSec, 0, 1);
     } else if (player && !player.dead) {
-      drawCharacterCube(ctx, worldToScreenX(player.x + 0.5, camX), worldToScreenY(player.y + 0.5), tileSize * 0.96, selectedSkin, player.rot, player.scaleX, player.scaleY, player.mode, nowSec, player.vy, player.gravDir);
+      const pcx = worldToScreenX(player.x + 0.5, camX);
+      const pcy = worldToScreenY(player.y + 0.5);
+
+      // ---- POWER-UP VISUAL FX ON PLAYER! ----
+      if (puId === 'star_aura') {
+        const hue = (nowSec * 280) % 360;
+        const rg = ctx.createRadialGradient(pcx, pcy, tileSize*0.2, pcx, pcy, tileSize*1.25);
+        rg.addColorStop(0, `hsla(${hue},95%,65%,0.62)`); rg.addColorStop(1, `hsla(${hue},95%,65%,0)`);
+        ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(pcx, pcy, tileSize*1.25, 0, Math.PI*2); ctx.fill();
+      } else if (puId === 'super_jump') {
+        ctx.save(); ctx.strokeStyle = 'rgba(74,222,128,0.85)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(pcx, pcy, tileSize * (0.72 + Math.sin(nowSec*12)*0.08), 0, Math.PI*2); ctx.stroke();
+        ctx.restore();
+      } else if (puId === 'double_jump' && player.airJumpsLeft > 0) {
+        ctx.save(); ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3.2; ctx.setLineDash([6, 4]); ctx.lineDashOffset = -nowSec * 36;
+        ctx.beginPath(); ctx.arc(pcx, pcy, tileSize * 0.78, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]); ctx.restore();
+      } else if (puId === 'glide') {
+        // Golden Angel / Pidgeot Glide Wings!
+        const flap = player.gliding ? Math.sin(nowSec * 22) * 0.35 : Math.sin(nowSec * 7) * 0.12;
+        ctx.save(); ctx.translate(pcx, pcy);
+        [-1, 1].forEach(side => {
+          ctx.save(); ctx.scale(side, player.gravDir); ctx.rotate(-0.22 + flap);
+          ctx.fillStyle = player.gliding ? '#fef08a' : 'rgba(254,240,138,0.75)';
+          ctx.strokeStyle = '#b45309'; ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(tileSize * 0.15, 0);
+          ctx.quadraticCurveTo(tileSize * 0.95, -tileSize * 0.72, tileSize * 1.15, -tileSize * 0.1);
+          ctx.quadraticCurveTo(tileSize * 0.72, tileSize * 0.25, tileSize * 0.15, tileSize * 0.14);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.restore();
+        });
+        ctx.restore();
+      }
+
+      if (puId === 'triple') {
+        // DUPLICATE INTO THREE! Synchronized V-Formation Squad with Rainbow Energy Ribbons!
+        const bob = Math.sin(nowSec * 10) * tileSize * 0.16;
+        const clones = [
+          { dx: -tileSize * 0.96, dy: -tileSize * 0.78 + bob, tint: 'rgba(244,114,182,0.5)' },
+          { dx: -tileSize * 0.96, dy:  tileSize * 0.78 - bob, tint: 'rgba(56,189,248,0.5)' }
+        ];
+        clones.forEach(cl => {
+          ctx.save();
+          ctx.strokeStyle = cl.tint; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(pcx, pcy); ctx.lineTo(pcx + cl.dx, pcy + cl.dy); ctx.stroke();
+          ctx.globalAlpha = 0.78;
+          drawCharacterCube(ctx, pcx + cl.dx, pcy + cl.dy, tileSize * 0.76, selectedSkin, player.rot, player.scaleX, player.scaleY, player.mode, nowSec, player.vy, player.gravDir);
+          ctx.restore();
+        });
+      }
+
+      if (puId === 'ghost') {
+        // PURELY VISUAL TRANSLUCENCY: Shimmering Ghost-Glass + Phantom Afterimage!
+        ctx.save();
+        if (trail.length > 5) {
+          const gt = trail[trail.length - 5];
+          ctx.globalAlpha = 0.16;
+          drawCharacterCube(ctx, worldToScreenX(gt.x, camX), worldToScreenY(gt.y), tileSize * 0.96, selectedSkin, gt.rot || 0, 1, 1, player.mode, nowSec, 0, gt.gravDir || 1);
+        }
+        ctx.globalAlpha = 0.34 + Math.sin(nowSec * 11) * 0.08;
+        drawCharacterCube(ctx, pcx, pcy, tileSize * 0.96, selectedSkin, player.rot, player.scaleX, player.scaleY, player.mode, nowSec, player.vy, player.gravDir);
+        ctx.globalAlpha = 0.78;
+        ctx.strokeStyle = '#a5f3fc'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(pcx, pcy, tileSize * 0.62, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      } else {
+        drawCharacterCube(ctx, pcx, pcy, tileSize * 0.96, selectedSkin, player.rot, player.scaleX, player.scaleY, player.mode, nowSec, player.vy, player.gravDir);
+      }
     }
 
     for (const pt of particles) {
@@ -4726,10 +5112,12 @@
     }
 
     if (gameState === 'menu') {
-      menuBeat += dt * (currentStage().bpm / 60);
+      menuBeat += dt * (currentStage().bpm * BASE_PACE / 60);
     } else if (gameState === 'playing') {
       const sub = dt > 0.018 ? 2 : 1;
-      for (let i = 0; i < sub; i++) if (gameState === 'playing') updatePlaying(dt / sub);
+      const subDt = dt / sub;
+      const simDt = subDt * currentSpeedMult();
+      for (let i = 0; i < sub; i++) if (gameState === 'playing') updatePlaying(simDt, subDt);
     } else if (gameState === 'dead') {
       deadTimer -= dt;
       if (deadTimer <= 0) respawnFromCheckpointOrStart();

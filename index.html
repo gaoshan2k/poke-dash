@@ -783,35 +783,55 @@
   // LEVEL BUILDER & 15 COMPLETELY UNIQUE STAGES (Each with Custom Art + Modes)
   // =========================================================================
   function buildStageObjects(spec) {
-    const spikes = [], blocks = [], pads = [], orbs = [], coins = [], portals = [], powerups = [];
+    const spikes = [], blocks = [], pads = [], orbs = [], coins = [], portals = [], powerups = [], saws = [], winds = [];
     let coinIdx = 0;
     const addSpike = (b, y = 0, count = 1, flip = false) => {
       for (let i = 0; i < count; i++) spikes.push({ x: b * TILES_PER_BEAT + i, y, flip, w: 1, h: 0.92 });
     };
-    const addBlock = (b, y, w = 1, h = 1, style = 'normal') => {
-      blocks.push({ x: b * TILES_PER_BEAT, y, w, h, style });
+    const addBlock = (b, y, w = 1, h = 1, style = 'normal', opts = {}) => {
+      blocks.push({
+        x: b * TILES_PER_BEAT, y, baseY: y, prevY: y, w, h, style,
+        bobAmp: opts.bobAmp || 0, bobFreq: opts.bobFreq || 1.0, bobPhase: opts.bobPhase || 0,
+        phaseGroup: opts.phaseGroup != null ? opts.phaseGroup : -1,
+        phasePeriod: opts.phasePeriod || 4,
+        phaseOn: true,
+        smashed: false,
+        crumbleState: 0, crumbleTimer: 0, fallOffset: 0
+      });
     };
     const addPad = (b, y = 0, flip = false, kind = 'bounce') => {
-      pads.push({ x: b * TILES_PER_BEAT, y, flip, kind, w: 1, h: 0.35, used: false });
+      pads.push({ x: b * TILES_PER_BEAT, y, flip, kind, w: kind === 'super' ? 1.35 : 1, h: 0.35, used: false });
     };
     const addOrb = (b, y, kind = 'jump') => {
-      orbs.push({ x: b * TILES_PER_BEAT + 0.5, y, kind, r: 0.52, used: false });
+      orbs.push({ x: b * TILES_PER_BEAT + 0.5, y, kind, r: kind === 'dash' ? 0.62 : 0.52, used: false });
+    };
+    const addSaw = (b, y, r = 0.85, opts = {}) => {
+      const bx = b * TILES_PER_BEAT + 0.5;
+      saws.push({
+        x: bx, baseX: bx, y, baseY: y, r,
+        bobAmp: opts.bobAmp || 0, bobFreq: opts.bobFreq || 1.0, bobPhase: opts.bobPhase || 0,
+        orbitR: opts.orbitR || 0, orbitSpeed: opts.orbitSpeed || 0.5, orbitPhase: opts.orbitPhase || 0,
+        style: opts.style || 'auto'
+      });
+    };
+    const addWind = (b, w = 4, force = 34, y0 = 0, y1 = CEIL_Y) => {
+      winds.push({ x: b * TILES_PER_BEAT, w, force, y0, y1 });
     };
     const addCoin = (b, y) => coins.push({ x: b * TILES_PER_BEAT + 0.5, y, idx: coinIdx++, collected: false });
     const addPortal = (b, mode) => portals.push({ x: b * TILES_PER_BEAT, mode, used: false });
     const addPowerup = (b, y = 1.4, kind = 'random') => {
       powerups.push({ x: b * TILES_PER_BEAT + 0.5, y, kind, collected: false });
     };
-    spec({ addSpike, addBlock, addPad, addOrb, addCoin, addPortal, addPowerup });
-    return { spikes, blocks, pads, orbs, coins, portals, powerups };
+    spec({ addSpike, addBlock, addPad, addOrb, addSaw, addWind, addCoin, addPortal, addPowerup });
+    return { spikes, blocks, pads, orbs, coins, portals, powerups, saws, winds };
   }
 
   const STAGES = [
-    // ---- STAGE 1: BIKINI MEADOW (Sponge Blocks · Sea Urchins · Cube + Wing) ----
+    // ---- STAGE 1: BIKINI MEADOW (One-Way Cloud Decks · Bubble Geysers · Golden Jump-Orb Skyway) ----
     {
       id: 'route1', num: 1,
       name: 'Route 1 · SpongeBob & Patrick', shortName: 'Route 1 · Bikini',
-      theme: 'pokemon', themeLabel: 'Pokémon', modesTag: 'Cube · Wing',
+      theme: 'pokemon', themeLabel: 'Pokémon', modesTag: 'Cloud Decks · Jump Orbs · Wing',
       diff: 'Easy', diffClass: 'diff-easy',
       bpm: 116, beats: 100, biome: 'meadow',
       palette: {
@@ -822,37 +842,60 @@
         spikeFill: '#f472b6', spikeShade: '#be185d', spikeStroke: '#4c0519',
         accent: '#facc15', pulse: '#86efac'
       },
-      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addCoin, addPortal }) => {
-        addSpike(9, 0, 1); addSpike(13, 0, 1); addSpike(17, 0, 1); addSpike(21, 0, 2); addSpike(25, 0, 1);
-        addBlock(28.5, 0, 10, 1);
-        addBlock(31.5, 0, 7, 2);
-        addCoin(33.2, 3.35);
-        addSpike(36.5, 0, 2);
-        addPad(38.8, 0); addSpike(39.4, 0, 3);
-        addBlock(42.5, 0, 5, 1.3);
-        addSpike(46, 0, 1);
-        addSpike(49.5, 0, 5); addOrb(49.85, 2.0);
-        addBlock(51.1, 0, 12, 2); addSpike(52.8, 2, 1);
+      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addSaw, addWind, addCoin, addPortal }) => {
+        // ACT 1 (b3–25): Immediate Bubble Geyser lifting over reef spikes onto One-Way Cloud Twin-Decks!
+        addWind(3.0, 12, 98, 0, 5.6);
+        addSpike(4.2, 0, 2);
+        addBlock(6.5, 2.0, 26, 0.7, 'cloud');
+        addSpike(8.0, 0, 2); addSpike(12.2, 0, 2);
+        // Passive-safe upper cloud loft launch for Coin 1!
+        addPad(9.5, 2.7);
+        addBlock(10.8, 4.5, 16, 0.7, 'cloud');
+        addCoin(13.0, 5.8);
+        addSpike(16.8, 0, 2);
+        addBlock(19.5, 1.5, 12, 0.7, 'cloud');
+        addSpike(20.5, 0, 2);
 
-        addPortal(56.5, 'fly');
-        addBlock(61.5, 0, 3, 2.0, 'pillar'); addSpike(61.7, 2.0, 2, false);
-        addBlock(65.5, 5.2, 3, 2.5, 'pillar'); addSpike(65.7, 5.2, 2, true);
-        addBlock(69.5, 0, 3, 2.2, 'pillar'); addCoin(69.9, 4.9);
-        addBlock(73.5, 4.9, 3, 2.8, 'pillar'); addSpike(73.7, 4.9, 2, true);
-        addBlock(77.5, 0, 3, 2.4, 'pillar'); addSpike(77.7, 2.4, 2, false);
+        // ACT 2 (b24.5–54): Golden Jump-Orb Sky Meadow + Moving Bubble Raft!
+        addPad(24.5, 0, false, 'bounce'); addSpike(25.0, 0, 3);
+        addBlock(26.5, 2.4, 14, 0.7, 'cloud');
+        addSpike(30.8, 0, 6); addOrb(31.2, 2.5, 'jump');
+        addBlock(33.2, 2.0, 10, 0.8, 'normal', { bobAmp: 0.5, bobFreq: 0.35, bobPhase: 0 });
+        addSpike(36.5, 0, 6); addOrb(36.9, 2.2, 'jump');
+        addBlock(39.0, 2.2, 12, 0.7, 'cloud');
+        addSpike(43.2, 0, 6); addOrb(43.6, 2.2, 'jump');
+        addPad(46.5, 0); addSpike(47.0, 0, 3);
+        addSpike(52.0, 0, 2);
 
-        addPortal(82.0, 'cube');
-        addSpike(86.5, 0, 1);
-        addPad(89.5, 0); addSpike(90.1, 0, 3); addCoin(91.1, 4.35);
-        addSpike(94.5, 0, 2); addSpike(97.5, 0, 1);
+        // ACT 3 (b54.5–82.5, Wing — Music Drop Locked!): Alternating Floor & Ceiling Jellyfish Teeth + Saws!
+        addPortal(54.5, 'fly');
+        addSpike(57.2, 0, 4);
+        addSaw(60.5, 5.4, 0.9);
+        addSpike(62.5, CEIL_Y, 4, true);
+        addBlock(65.0, 2.4, 9, 0.7, 'cloud');
+        addSpike(65.5, 0, 4);
+        addCoin(67.2, 5.0);
+        addSpike(69.5, CEIL_Y, 4, true);
+        addSaw(72.0, 2.0, 0.9, { bobAmp: 0.6, bobFreq: 0.35, bobPhase: 0 });
+        addWind(74.5, 7, 52, 0, 5.5);
+        addSpike(76.5, CEIL_Y, 4, true);
+        addSpike(79.5, 0, 4);
+        addSpike(81.0, CEIL_Y, 3, true);
+
+        // ACT 4 (b82.5–100, Cube): Passive-Safe Bikini Bounce & Golden-Orb Finale!
+        addPortal(82.5, 'cube');
+        addPad(85.5, 0); addSpike(86.0, 0, 3);
+        addSpike(90.0, 0, 5); addOrb(90.4, 2.1, 'jump');
+        addCoin(91.1, 3.6);
+        addPad(94.5, 0, false, 'super'); addSpike(95.1, 0, 4);
       })
     },
 
-    // ---- STAGE 2: HAMSTER WHEEL HAVEN (Wooden Planks · Carrots · Cube + BALL!) ----
+    // ---- STAGE 2: HAMSTER WHEEL HAVEN (Orbiting Hamster Wheels · Covered Tube · Staggered Ball Cage) ----
     {
       id: 'hamster_wheel', num: 2,
       name: 'Hamster Wheel Haven', shortName: 'Hamster Wheel',
-      theme: 'hamster', themeLabel: 'Hamster', modesTag: 'Cube · Ball',
+      theme: 'hamster', themeLabel: 'Hamster', modesTag: 'Orbit Wheels · Cage Ball · Seesaw',
       diff: 'Easy', diffClass: 'diff-easy',
       bpm: 120, beats: 102, biome: 'hamster_wheel',
       palette: {
@@ -863,36 +906,60 @@
         spikeFill: '#fb923c', spikeShade: '#c2410c', spikeStroke: '#431407',
         accent: '#fb923c', pulse: '#fef08a'
       },
-      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addCoin, addPortal }) => {
-        addSpike(9, 0, 1); addSpike(12.5, 0, 1); addSpike(16, 0, 2);
-        addBlock(19.5, 0, 6, 1.1); addSpike(23, 0, 1);
-        addPad(26.5, 0); addSpike(27.1, 0, 3); addCoin(28.1, 4.4);
-        addBlock(31, 0, 12, 1.1); addBlock(34.5, 0, 8, 2.2);
-        addSpike(38.5, 0, 2); addSpike(42, 0, 1);
-        addSpike(45.5, 0, 5); addOrb(45.85, 2.0);
-        addBlock(47.2, 0, 11, 2.0); addSpike(48.8, 2.0, 1);
+      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addSaw, addCoin, addPortal }) => {
+        // ACT 1 (b3–14, Short Covered Hamster Tube -> Early Ball Cage!):
+        addBlock(3.0, 5.2, 40, 1.0);
+        addSaw(6.2, 0.5, 0.8);
+        addBlock(9.2, 0, 8, 1.1);
+        addSaw(11.4, 2.7, 0.72);
+        addSaw(12.8, 4.3, 0.75);
 
-        // HAMSTER BALL GRAVITY-FLIP SECTION!
-        addPortal(55.5, 'ball');
-        addSpike(60, 0, 3, false);
-        addSpike(64.5, CEIL_Y, 3, true);
-        addSpike(69, 0, 3, false);
-        addCoin(71.5, CEIL_Y - 1.2);
-        addSpike(73.5, CEIL_Y, 3, true);
-        addSpike(78, 0, 3, false);
+        // ACT 2 (b14–52, Early Rolling Hamster Ball Cage!): Orbiting Giant Wheels + Seesaw Planks + Flip Pad!
+        addPortal(14.0, 'ball');
+        addSpike(16.8, 0, 3);
+        addBlock(20.0, 4.3, 14, 0.7);
+        addSpike(21.5, CEIL_Y, 3, true);
+        addSaw(25.8, 3.6, 0.85, { orbitR: 1.15, orbitSpeed: 0.42, orbitPhase: 0 });
+        addSpike(26.2, 0, 3);
+        addBlock(29.8, 2.2, 12, 0.8, 'normal', { bobAmp: 0.55, bobFreq: 0.35, bobPhase: 0 });
+        addCoin(32.5, 5.6);
+        addSpike(33.2, 0, 3);
+        addPad(36.5, 0, false, 'flip'); addSpike(37.1, 0, 3);
+        addSpike(40.8, CEIL_Y, 3, true);
+        addSaw(44.2, 3.6, 0.85, { orbitR: 1.1, orbitSpeed: 0.42, orbitPhase: 1.8 });
+        addSpike(45.5, 0, 3);
+        addSpike(48.8, CEIL_Y, 3, true);
 
-        addPortal(82.5, 'cube');
-        addSpike(87, 0, 2);
-        addSpike(90.5, 0, 5); addOrb(90.85, 2.0); addCoin(92.4, 3.8);
-        addPad(95, 0); addSpike(95.6, 0, 3); addSpike(99, 0, 1);
+        // ACT 3 (b52–82, Robot — Music Drop Locked!): Seesaw Woodchip Planks + Low Cage Trellis + Orbiting Wheel!
+        addPortal(52.0, 'robot');
+        addBlock(54.5, 3.7, 20, 1.0);
+        addSpike(56.2, 0, 1); addSpike(59.0, 0, 1);
+        addSpike(62.2, 0, 34);
+        addBlock(61.5, 1.1, 9, 0.7, 'normal', { bobAmp: 0.4, bobFreq: 0.35, bobPhase: 0 });
+        addBlock(64.5, 1.8, 9, 0.7, 'crumble');
+        addBlock(67.5, 2.3, 9, 0.7, 'normal', { bobAmp: 0.4, bobFreq: 0.35, bobPhase: Math.PI });
+        addCoin(69.5, 4.6);
+        addBlock(71.0, 1.7, 12, 0.8);
+        addSaw(75.8, 2.8, 0.8, { orbitR: 1.05, orbitSpeed: 0.45, orbitPhase: 0.5 });
+        addSpike(78.8, 0, 2);
+
+        // ACT 4 (b82–102, Cube): Orbiting Wheel-House Finale + Coin 3!
+        addPortal(82.0, 'cube');
+        addSpike(84.8, 0, 2);
+        addBlock(87.5, 1.2, 10, 0.8, 'crumble');
+        addSaw(92.0, 0.55, 0.8);
+        addOrb(92.0, 2.4, 'jump');
+        addCoin(93.0, 3.8);
+        addBlock(94.8, 1.2, 10, 0.8);
+        addSpike(98.5, 0, 2);
       })
     },
 
-    // ---- STAGE 3: AXOLOTL CRYSTAL LAGOON (Crystal Blocks · Coral Shards · Cube + WAVE!) ----
+    // ---- STAGE 3: AXOLOTL CRYSTAL LAGOON (Crystal Dock · Buoyant Wing · Open-Water Bubble Wave · Lagoon UFO!) ----
     {
       id: 'axolotl_lagoon', num: 3,
       name: 'Axolotl Crystal Lagoon', shortName: 'Axolotl Lagoon',
-      theme: 'axolotl', themeLabel: 'Axolotl', modesTag: 'Cube · Wave',
+      theme: 'axolotl', themeLabel: 'Axolotl', modesTag: 'Cloud Dock · Wing · Bubble Wave',
       diff: 'Easy', diffClass: 'diff-easy',
       bpm: 122, beats: 106, biome: 'axolotl_lagoon',
       palette: {
@@ -903,41 +970,72 @@
         spikeFill: '#a5f3fc', spikeShade: '#0891b2', spikeStroke: '#083344',
         accent: '#f472b6', pulse: '#67e8f9'
       },
-      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addCoin, addPortal }) => {
-        addSpike(9, 0, 1); addSpike(12.5, 0, 2); addSpike(16.5, 0, 1);
-        addPad(19.5, 0); addSpike(20.1, 0, 3);
-        addBlock(24, 0, 10, 1.1); addBlock(27, 0, 7, 2.2); addCoin(28.3, 3.6);
-        addSpike(31.5, 0, 2);
-        addSpike(35, 0, 5); addOrb(35.35, 2.0);
-        addSpike(39, 0, 2);
+      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addSaw, addWind, addCoin, addPortal }) => {
+        // ACT 1A (b3–12, Short Crystal Lilypad Dock) -> ACT 1B (b12–28.5, Buoyant Water-Wing Dive!):
+        addSpike(4.2, 0, 26);
+        addBlock(3.0, 1.1, 9, 0.7, 'cloud');
+        addBlock(6.0, 1.9, 9, 0.7, 'cloud');
+        addBlock(9.0, 1.4, 9, 0.7, 'cloud');
+        addPortal(12.0, 'fly');
+        addSpike(14.5, 0, 4);
+        addWind(15.5, 8, 52, 0, 5.8);
+        addSpike(17.5, CEIL_Y, 4, true);
+        addSaw(19.5, 2.3, 0.85, { bobAmp: 0.75, bobFreq: 0.35, bobPhase: 0 });
+        addCoin(20.8, 5.2);
+        addSpike(22.5, 0, 4);
+        addSaw(24.8, 5.2, 0.85, { bobAmp: 0.7, bobFreq: 0.35, bobPhase: Math.PI });
+        addSpike(26.5, CEIL_Y, 3, true);
 
-        // AXOLOTL WAVE ZIG-ZAG CORRIDOR!
-        addPortal(43, 'wave');
-        addBlock(48, 0, 3, 2.4, 'pillar');
-        addBlock(52.5, 4.9, 3, 2.8, 'pillar');
-        addBlock(57, 0, 3, 2.7, 'pillar');
-        addCoin(59.6, 5.2);
-        addBlock(62, 4.6, 3, 3.1, 'pillar');
-        addBlock(66.5, 0, 3, 2.5, 'pillar');
+        // ACT 2 (b28.5–64, Open-Water Bubble Wave Slalom — Music Drop Locked! 100% distinct from S06 Coral Abyss!):
+        addPortal(28.5, 'wave');
+        addSpike(31.2, 0, 4); addSaw(32.5, 1.8, 0.85);
+        addSpike(35.0, CEIL_Y, 4, true); addSaw(36.2, 5.6, 0.85);
+        addSaw(39.8, 3.6, 0.85, { bobAmp: 1.0, bobFreq: 0.4, bobPhase: 0 });
+        addSpike(40.5, 0, 4);
+        addSaw(44.2, 3.6, 0.85, { bobAmp: 1.0, bobFreq: 0.4, bobPhase: Math.PI });
+        addSpike(45.2, CEIL_Y, 4, true);
+        addCoin(47.2, 5.8);
+        addSaw(49.5, 2.2, 0.85); addSpike(50.0, 0, 4);
+        addSaw(53.5, 5.4, 0.85); addSpike(54.2, CEIL_Y, 4, true);
+        addSaw(58.0, 3.8, 0.9, { bobAmp: 0.95, bobFreq: 0.38, bobPhase: 0.7 });
+        addSpike(58.8, 0, 4);
+        addSpike(61.5, CEIL_Y, 4, true);
 
-        addPortal(71.5, 'cube');
-        addSpike(76.5, 0, 2);
-        addBlock(80, 0, 6, 1.3);
-        addSpike(83.5, 0, 2);
-        addSpike(87, 0, 5); addOrb(87.35, 2.0);
-        addBlock(88.7, 0, 12, 2.0); addSpike(90.5, 2.0, 1);
-        addPad(95, 0); addSpike(95.6, 0, 3); addCoin(96.6, 4.4);
-        addSpike(100, 0, 2); addSpike(103, 0, 1);
+        // ACT 3 (b64–88, Lagoon Bubble-Hop UFO!): Thermal Updrafts & Sea-Urchin Slalom!
+        addPortal(64.0, 'ufo');
+        addSpike(66.8, 0, 4);
+        addWind(68.0, 8, 50, 0, CEIL_Y);
+        addSpike(70.0, CEIL_Y, 4, true);
+        addSaw(72.0, 2.3, 0.85, { bobAmp: 0.8, bobFreq: 0.38, bobPhase: 0 });
+        addSpike(74.8, 0, 4);
+        addBlock(76.8, 4.5, 10, 0.9);
+        addSpike(78.8, CEIL_Y, 4, true);
+        addWind(80.5, 8, 50, 0, CEIL_Y);
+        addSpike(82.2, 0, 4);
+        addSaw(84.2, 5.1, 0.85);
+        addSpike(85.8, CEIL_Y, 3, true);
+
+        // ACT 4 (b88–106, Crystal Cloud Bridge -> Anti-Hold Super Trampoline Finale!):
+        addPortal(88.0, 'cube');
+        addSpike(90.2, 0, 22);
+        addBlock(89.5, 1.2, 10, 0.7, 'cloud');
+        addOrb(93.2, 2.6, 'jump');
+        addBlock(94.6, 1.5, 10, 0.7, 'cloud');
+        addPad(97.8, 0, false, 'super'); addSpike(98.4, 0, 4);
+        addCoin(99.0, 6.2);
+        addBlock(101.6, 2.8, 6, 1.0);
+        addSpike(103.5, 0, 2);
       })
     },
 
-    // ---- STAGE 4: CERULEAN VOLT GYM (Cyber Steel · Tesla Coils · Cube + UFO + Wing!) ----
+    // ---- STAGE 4: CERULEAN VOLT GYM (UNIQUE FLY OPENER! Mid-Air Dash-Smash · Volt Ziggurat · Tesla UFO!) ----
     {
       id: 'cerulean', num: 4,
       name: 'Cerulean Volt Gym', shortName: 'Cerulean Gym',
-      theme: 'pokemon', themeLabel: 'Pokémon', modesTag: 'Cube · UFO · Wing',
+      theme: 'pokemon', themeLabel: 'Pokémon', modesTag: 'Volt Wing · Dash-Smash · UFO',
       diff: 'Normal', diffClass: 'diff-normal',
       bpm: 128, beats: 114, biome: 'electric',
+      startMode: 'fly', startY: 3.4,
       palette: {
         skyTop: '#0369a1', skyBot: '#7dd3fc', sun: '#fde047',
         hillFar: '#1e3a8a', hillNear: '#1d4ed8',
@@ -946,40 +1044,72 @@
         spikeFill: '#fef08a', spikeShade: '#f59e0b', spikeStroke: '#0f172a',
         accent: '#38bdf8', pulse: '#facc15'
       },
-      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addCoin, addPortal }) => {
-        addSpike(9, 0, 1); addSpike(12.5, 0, 2); addSpike(16, 0, 2); addSpike(19.5, 0, 1);
-        addPad(23, 0); addSpike(23.6, 0, 4);
-        addBlock(27.5, 0, 10, 1.1); addBlock(30.5, 0, 7, 2.1);
-        addOrb(34.2, 2.75); addCoin(35.8, 4.25);
-        addBlock(37.2, 0, 6, 1.5); addSpike(41, 0, 2);
-        addSpike(45, 0, 5); addOrb(45.35, 1.9);
-        addSpike(48.5, 0, 5); addOrb(48.85, 2.35);
-        addBlock(50.0, 0, 14, 2.0); addPad(53.2, 2.0);
+      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addSaw, addCoin, addPortal }) => {
+        // ACT 1 (b3–28, UNIQUE VOLT-WING FLY OPENER!): Storm Gates -> Mid-Air Double Dash-Smash Barriers!
+        addSpike(3.5, 0, 4); addSaw(5.2, 1.6, 0.85);
+        addSpike(7.5, CEIL_Y, 4, true); addSaw(9.2, 5.5, 0.85);
+        addBlock(11.5, 0, 6, 2.2); addBlock(11.5, 5.6, 6, 2.0);
+        addOrb(15.6, 3.8, 'dash');
+        addBlock(17.1, 2.5, 2, 2.8, 'smash');
+        addBlock(18.5, 2.5, 2, 2.8, 'smash');
+        addCoin(17.8, 3.8);
+        addSpike(16.0, 0, 14); addSpike(16.0, CEIL_Y, 14, true);
+        addSaw(22.2, 2.2, 0.85, { bobAmp: 0.9, bobFreq: 0.4, bobPhase: 0 });
+        addSpike(24.5, CEIL_Y, 4, true);
+        addSpike(26.5, 0, 3);
 
-        // UFO MULTI-HOP SECTION -> WING FINALE!
-        addPortal(58, 'ufo');
-        addBlock(63, 0, 3, 2.4, 'pillar'); addSpike(63.2, 2.4, 2, false);
-        addBlock(67.5, 4.8, 3, 2.9, 'pillar'); addSpike(67.7, 4.8, 2, true);
-        addBlock(72, 0, 2.5, 2.5, 'pillar'); addBlock(72, 5.8, 2.5, 1.9, 'pillar');
-        addCoin(75.0, 4.0);
-        addPortal(77.5, 'fly');
-        addBlock(82, 4.7, 3, 3.0, 'pillar'); addSpike(82.2, 4.7, 2, true);
-        addBlock(86, 0, 3, 2.6, 'pillar'); addSpike(86.2, 2.6, 2, false);
+        // ACT 2 (b28–54, Cube): Anti-Hold Volt Ziggurat -> Oscillating Elevators -> Smash Gate!
+        addPortal(28.0, 'cube');
+        addBlock(30.2, 0, 8, 1.0);
+        addBlock(33.2, 0, 10, 2.0); addSpike(34.5, 2.0, 1);
+        addSpike(36.0, 0, 32);
+        addBlock(36.5, 1.8, 9, 0.7, 'normal', { bobAmp: 0.4, bobFreq: 0.35, bobPhase: 0 });
+        addBlock(39.6, 2.2, 10, 0.8, 'normal', { bobAmp: 0.4, bobFreq: 0.35, bobPhase: Math.PI });
+        addOrb(43.2, 3.0, 'dash');
+        addBlock(44.8, 2.0, 2, 2.6, 'smash');
+        addBlock(46.8, 1.4, 12, 0.9);
+        addPad(50.2, 0); addSpike(50.7, 0, 3);
 
-        addPortal(90.5, 'cube');
-        addSpike(95, 0, 2); addSpike(98.5, 0, 2);
-        addPad(102, 0); addSpike(102.6, 0, 3); addCoin(103.8, 4.45);
-        addSpike(107, 0, 5); addOrb(107.35, 2.0); addSpike(111, 0, 2);
+        // ACT 3 (b54–91.5, UFO -> Wing — Music Drop Locked!): Floor + Ceiling Tesla Teeth (Zero bypass!)
+        addPortal(54.0, 'ufo');
+        addSpike(56.5, 0, 4); addSpike(56.5, CEIL_Y, 4, true);
+        addBlock(60.5, 2.8, 8, 1.2);
+        addSpike(61.5, 0, 4);
+        addSaw(65.0, 2.4, 0.85, { bobAmp: 1.0, bobFreq: 0.4, bobPhase: 0 });
+        addSpike(65.5, CEIL_Y, 4, true);
+        addBlock(68.5, 4.2, 8, 1.1);
+        addSpike(69.5, 0, 4);
+        addSaw(72.0, 4.8, 0.85);
+        addPortal(74.5, 'fly');
+        addBlock(76.5, 6.3, 42, 1.3);
+        addSpike(78.5, 0, 4); addSaw(80.5, 1.1, 0.9);
+        addSpike(82.5, 6.3, 4, true); addSaw(84.2, 5.2, 0.9);
+        addCoin(84.2, 2.6);
+        addSpike(87.0, 0, 4); addSaw(88.2, 1.2, 0.9);
+        addSpike(90.0, 6.3, 3, true);
+
+        // ACT 4 (b91.5–114, Cube): Passive-Safe Skyscraper Pad -> Dash-Smash Gate right through Coin 3!
+        addPortal(91.5, 'cube');
+        addPad(94.5, 0); addSpike(95.0, 0, 3);
+        addBlock(95.2, 3.3, 14, 0.9);
+        addOrb(99.5, 4.3, 'dash');
+        addBlock(101.2, 3.1, 2, 2.6, 'smash');
+        addCoin(101.4, 4.3);
+        addSpike(99.5, 0, 14);
+        addBlock(103.5, 2.0, 10, 0.9);
+        addSpike(107.0, 0, 5); addOrb(107.4, 2.1, 'jump');
+        addSpike(110.5, 0, 2);
       })
     },
 
-    // ---- STAGE 5: SUNFLOWER TUNNEL RUN (Hamster Tubes · Cactus Thorns · ROBOT + BALL!) ----
+    // ---- STAGE 5: SUNFLOWER TUNNEL RUN (Immediate Robot Cliffs · Crumbling Ravine · Zig-Zag Burrow Ball) ----
     {
       id: 'sunflower_run', num: 5,
       name: 'Sunflower Tunnel Run', shortName: 'Sunflower Run',
-      theme: 'hamster', themeLabel: 'Hamster', modesTag: 'Robot · Ball',
+      theme: 'hamster', themeLabel: 'Hamster', modesTag: 'Robot Cliffs · Crumble · Burrow',
       diff: 'Normal', diffClass: 'diff-normal',
       bpm: 132, beats: 116, biome: 'sunflower',
+      startMode: 'robot',
       palette: {
         skyTop: '#ea580c', skyBot: '#fde68a', sun: '#fef9c3',
         hillFar: '#65a30d', hillNear: '#4d7c0f',
@@ -988,44 +1118,65 @@
         spikeFill: '#4ade80', spikeShade: '#15803d', spikeStroke: '#14532d',
         accent: '#facc15', pulse: '#fde047'
       },
-      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addCoin, addPortal }) => {
-        // Starts in ROBOT mode right after beat 6!
-        addPortal(5, 'robot');
-        addSpike(9.5, 0, 1); addSpike(13, 0, 2);
-        addBlock(16.5, 0, 5, 1.3); addSpike(20, 0, 2);
-        addPad(23, 0); addSpike(23.6, 0, 4); addCoin(24.9, 4.5);
-        addBlock(28.5, 0, 12, 1.6); addSpike(30.3, 1.6, 1);
-        addSpike(34, 0, 2);
-        addSpike(37.5, 0, 5); addOrb(37.85, 2.1);
-        addSpike(41.5, 0, 2);
-        addBlock(45, 0, 12, 1.3); addBlock(48.5, 0, 12, 2.4); addSpike(50.3, 2.4, 1);
+      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addSaw, addCoin, addPortal }) => {
+        // ACT 1 (b3–28, Immediate ROBOT Mode): Low Trellis Bunny-Hops vs Tall Mega-Hold Cliff Walls + Jump Orb!
+        addBlock(3.2, 3.5, 22, 1.0);
+        addSpike(5.0, 0, 1); addSpike(8.0, 0, 1);
+        addBlock(11.5, 0, 12, 2.5);
+        addOrb(15.2, 3.4, 'jump');
+        addCoin(16.3, 4.7);
+        addBlock(18.0, 3.6, 18, 1.0);
+        addSpike(19.5, 0, 1); addSpike(22.5, 0, 2);
+        addBlock(25.5, 0, 10, 2.5);
 
-        // BALL GRAVITY-FLIP TUNNEL!
-        addPortal(55.5, 'ball');
-        addSpike(60, 0, 3, false);
-        addSpike(64.5, CEIL_Y, 3, true);
-        addBlock(69, 0, 4, 2.2, 'pillar');
-        addCoin(72.5, CEIL_Y - 1.3);
-        addBlock(74.5, 5.2, 4, 2.5, 'pillar');
-        addSpike(79.5, 0, 3, false);
-        addSpike(84, CEIL_Y, 3, true);
+        // ACT 2 (b29–55, Robot): Crumbling Vine Bridge Over Cactus Ravine + Passive-Safe Super Pad!
+        addSpike(28.8, 0, 52);
+        addBlock(29.0, 2.4, 7, 0.8, 'crumble');
+        addBlock(31.7, 2.9, 7, 0.8, 'crumble');
+        addBlock(34.4, 2.2, 7, 0.8, 'crumble');
+        addBlock(37.1, 2.9, 7, 0.8, 'crumble');
+        addBlock(39.8, 2.2, 8, 0.8, 'crumble');
+        addPad(44.5, 0, false, 'super'); addSpike(45.1, 0, 4);
+        addBlock(46.2, 3.0, 24, 0.9);
+        addSpike(48.8, 3.9, 1);
+        addSpike(54.0, 0, 1);
 
-        addPortal(89, 'cube');
-        addSpike(94, 0, 2);
-        addSpike(97.5, 0, 5); addOrb(97.85, 2.0);
-        addSpike(101.5, 0, 2);
-        addPad(105, 0); addSpike(105.6, 0, 4); addCoin(107, 4.5);
-        addSpike(110, 0, 2); addSpike(113, 0, 1);
+        // ACT 3 (b56–88.5, Ball — Music Drop Locked!): Stepped Zig-Zag Burrow Tunnels (NO flat mid-bar cliché!)
+        addPortal(56.0, 'ball');
+        addBlock(58.2, 5.8, 24, 1.8);
+        addSpike(60.5, 0, 3);
+        addBlock(64.5, 0, 14, 1.7);
+        addSpike(65.5, 5.8, 3, true);
+        addCoin(69.5, 1.2);
+        addBlock(70.5, 5.2, 16, 2.4);
+        addPad(72.0, 0, false, 'flip'); addSpike(72.5, 0, 3);
+        addSaw(76.5, 0.7, 0.85);
+        addBlock(79.5, 0, 12, 1.8);
+        addSaw(82.0, 5.6, 0.85);
+        addSpike(85.0, CEIL_Y, 3, true);
+
+        // ACT 4 (b88.5–116, Robot): One-Way Cloud Canopies + Greenhouse Jet-Dash Finale!
+        addPortal(88.5, 'robot');
+        addSpike(90.5, 0, 1);
+        addBlock(92.5, 1.8, 10, 0.7, 'cloud');
+        addSpike(93.5, 0, 22);
+        addBlock(96.0, 2.8, 10, 0.7, 'cloud');
+        addOrb(99.2, 3.5, 'dash');
+        addCoin(101.2, 3.5);
+        addBlock(103.0, 2.0, 14, 0.8);
+        addSpike(108.0, 0, 5); addOrb(108.4, 2.1, 'jump');
+        addSpike(112.5, 0, 2);
       })
     },
 
-    // ---- STAGE 6: CORAL REEF ABYSS (Neon Anemone Pillars · Sea Needles · WAVE + UFO!) ----
+    // ---- STAGE 6: CORAL REEF ABYSS (Immediate Wave Trench · Active Thermal UFO · Shipwreck Crumble) ----
     {
       id: 'coral_abyss', num: 6,
       name: 'Coral Reef Abyss', shortName: 'Coral Abyss',
-      theme: 'axolotl', themeLabel: 'Axolotl', modesTag: 'Cube · Wave · UFO',
+      theme: 'axolotl', themeLabel: 'Axolotl', modesTag: 'Wave Trench · Thermal UFO · Cargo',
       diff: 'Normal', diffClass: 'diff-normal',
       bpm: 134, beats: 118, biome: 'coral_abyss',
+      startMode: 'wave',
       palette: {
         skyTop: '#0f172a', skyBot: '#0e7490', sun: '#67e8f9',
         hillFar: '#164e63', hillNear: '#155e75',
@@ -1034,42 +1185,66 @@
         spikeFill: '#67e8f9', spikeShade: '#0284c7', spikeStroke: '#082f49',
         accent: '#f472b6', pulse: '#22d3ee'
       },
-      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addCoin, addPortal }) => {
-        addSpike(9, 0, 2); addSpike(12.5, 0, 2);
-        addSpike(16, 0, 5); addOrb(16.35, 2.0);
-        addBlock(17.7, 0, 12, 2.0); addSpike(19.5, 2.0, 1); addCoin(21.4, 3.8);
-        addSpike(24.5, 0, 2);
-        addPad(28, 0); addSpike(28.6, 0, 4);
-        addBlock(33, 0, 6, 1.4); addSpike(37, 0, 2);
-        addSpike(40.5, 0, 5); addOrb(40.85, 2.0);
-        addSpike(44.5, 0, 5); addOrb(44.85, 2.35);
+      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addSaw, addWind, addCoin, addPortal }) => {
+        // ACT 1 (b3–35, Immediate WAVE): Bioluminescent Hourglass Coral Trench with Floor & Ceiling Teeth!
+        addBlock(3.5, 0, 8, 1.8); addBlock(3.5, 5.7, 8, 2.0);
+        addBlock(7.5, 0, 8, 2.8); addBlock(7.5, 6.4, 8, 1.3);
+        addSpike(11.0, CEIL_Y, 4, true);
+        addSaw(14.0, 3.6, 0.9);
+        addSpike(14.5, 0, 4);
+        addBlock(18.5, 2.7, 10, 1.7);
+        addCoin(20.0, 5.8);
+        addSpike(19.0, 0, 4);
+        addBlock(24.0, 4.6, 8, 3.1); addBlock(26.5, 3.6, 6, 4.1);
+        addSpike(30.5, 0, 4); addSaw(31.5, 2.0, 0.9);
+        addSpike(33.8, CEIL_Y, 3, true);
 
-        // WAVE -> UFO DOUBLE-WATER FEATURE!
-        addPortal(49.5, 'wave');
-        addBlock(54.5, 0, 3, 2.6, 'pillar');
-        addBlock(59, 4.7, 3, 3.0, 'pillar');
-        addBlock(63.5, 0, 2.5, 2.6, 'pillar'); addBlock(63.5, 5.9, 2.5, 1.8, 'pillar');
-        addCoin(67.2, 5.1);
-        addPortal(69.5, 'ufo');
-        addBlock(74.5, 4.6, 3, 3.1, 'pillar'); addSpike(74.7, 4.6, 2, true);
-        addBlock(79, 0, 3, 2.7, 'pillar'); addSpike(79.2, 2.7, 2, false);
-        addBlock(83.5, 4.8, 3, 2.9, 'pillar'); addSpike(83.7, 4.8, 2, true);
+        // ACT 2 (b36–68.5, UFO — Music Drop Locked!): Active Thermal Updrafts/Downdrafts + Floor/Ceil Spikes!
+        addPortal(36.0, 'ufo');
+        addWind(38.2, 9, 68, 0, CEIL_Y);
+        addSpike(40.0, 0, 4); addSpike(40.5, CEIL_Y, 4, true);
+        addSaw(42.5, 1.4, 0.9);
+        addBlock(45.5, 4.4, 12, 1.0);
+        addSpike(46.5, 0, 4);
+        addCoin(47.2, 2.6);
+        addWind(50.0, 9, -46, 0, CEIL_Y);
+        addSpike(52.0, CEIL_Y, 4, true); addSaw(53.0, 5.6, 0.9);
+        addSpike(56.5, 0, 4);
+        addSaw(57.5, 3.5, 0.9, { bobAmp: 1.0, bobFreq: 0.4, bobPhase: 0 });
+        addWind(61.0, 8, 66, 0, CEIL_Y);
+        addSpike(62.5, 0, 4); addSpike(64.5, CEIL_Y, 4, true);
+        addSpike(66.8, 0, 3);
 
-        addPortal(88.5, 'cube');
-        addSpike(93.5, 0, 2); addSpike(97, 0, 2);
-        addPad(100.5, 0); addSpike(101.1, 0, 4); addCoin(102.5, 4.5);
-        addSpike(106, 0, 2); addSpike(109.5, 0, 5); addOrb(109.85, 2.0);
-        addSpike(114, 0, 2);
+        // ACT 3 (b68.5–92.5, Cube): Shipwreck Crumble Cargo + Moving Crane + Jump Orb!
+        addPortal(68.5, 'cube');
+        addSpike(72.0, 0, 38);
+        addBlock(71.0, 1.1, 8, 0.7, 'crumble');
+        addBlock(73.8, 1.8, 8, 0.7, 'normal', { bobAmp: 0.5, bobFreq: 0.35, bobPhase: 0 });
+        addOrb(77.0, 2.6, 'jump');
+        addBlock(78.6, 2.0, 9, 0.7, 'crumble');
+        addOrb(82.0, 3.2, 'dash');
+        addBlock(85.5, 1.6, 14, 0.8);
+        addSpike(90.5, 0, 2);
+
+        // ACT 4 (b92.5–118, Wave): Active Abyssal Ascent right to b114!
+        addPortal(92.5, 'wave');
+        addBlock(95.5, 0, 8, 2.0); addSpike(96.0, CEIL_Y, 4, true);
+        addBlock(99.5, 4.7, 8, 3.0); addSpike(100.0, 0, 4);
+        addSaw(104.0, 3.6, 0.85, { bobAmp: 1.0, bobFreq: 0.45, bobPhase: 0 });
+        addSpike(105.0, CEIL_Y, 4, true);
+        addBlock(108.5, 0, 7, 2.6); addCoin(109.5, 5.2);
+        addBlock(112.0, 4.8, 6, 2.9); addSpike(112.5, 0, 3);
       })
     },
 
-    // ---- STAGE 7: LAVENDER GHOST TOWER (Rune Masonry · Ghost Flames · SPIDER + WING!) ----
+    // ---- STAGE 7: LAVENDER GHOST TOWER (3-Story Spider · Mid-Air Spider Snap · Orbiting Belltower) ----
     {
       id: 'lavender_tower', num: 7,
       name: 'Lavender Ghost Tower', shortName: 'Ghost Tower',
-      theme: 'pokemon', themeLabel: 'Pokémon', modesTag: 'Cube · Spider · Wing',
+      theme: 'pokemon', themeLabel: 'Pokémon', modesTag: '3-Floor Spider · Snap Orb · Belltower',
       diff: 'Hard', diffClass: 'diff-hard',
       bpm: 138, beats: 122, biome: 'ghost_tower',
+      startMode: 'spider',
       palette: {
         skyTop: '#1e1b4b', skyBot: '#4c1d95', sun: '#e0e7ff',
         hillFar: '#312e81', hillNear: '#1e1b4b',
@@ -1078,42 +1253,74 @@
         spikeFill: '#99f6e4', spikeShade: '#0d9488', spikeStroke: '#09090b',
         accent: '#2dd4bf', pulse: '#a78bfa'
       },
-      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addCoin, addPortal }) => {
-        addSpike(9, 0, 2); addSpike(12.3, 0, 2); addSpike(15.8, 0, 2); addSpike(19.3, 0, 3);
-        addPad(23.2, 0); addSpike(23.8, 0, 4);
-        addBlock(28, 0, 12, 1.4); addSpike(29.8, 1.4, 1);
-        addSpike(34, 0, 5); addOrb(34.35, 2.1);
-        addBlock(35.8, 0, 12, 2.2); addSpike(37.5, 2.2, 1); addCoin(39.3, 4.1);
-        addSpike(43, 0, 2); addSpike(46.5, 0, 3);
-        addSpike(50.5, 0, 5); addOrb(50.85, 2.0);
-        addSpike(54.5, 0, 5); addOrb(54.85, 2.3);
+      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addSaw, addWind, addCoin, addPortal }) => {
+        // ACT 1 (b3–33, Immediate SPIDER): Asymmetric 3-Story Crypt!
+        addSpike(3.5, 0, 3);
+        addBlock(6.5, 2.3, 20, 0.7);
+        addSaw(9.5, 6.8, 0.85);
+        addSpike(12.5, 0, 3);
+        addBlock(15.5, 4.8, 22, 0.7);
+        addCoin(18.0, 6.1);
+        addSaw(18.2, 0.6, 0.85);
+        addSpike(22.0, CEIL_Y, 3, true);
+        addBlock(24.5, 3.2, 14, 0.7);
+        addSpike(29.0, 0, 3);
+        addSpike(31.5, CEIL_Y, 3, true);
 
-        // SPIDER INSTANT-TELEPORT CORRIDOR -> WING!
-        addPortal(59.5, 'spider');
-        addSpike(64, 0, 3, false);
-        addSpike(68, CEIL_Y, 3, true);
-        addSpike(72, 0, 3, false);
-        addCoin(74.5, CEIL_Y - 1.2);
-        addSpike(76, CEIL_Y, 3, true);
-        addPortal(79.5, 'fly');
-        addBlock(84, 0, 3, 2.8, 'pillar'); addSpike(84.2, 2.8, 2, false);
-        addBlock(88.5, 4.6, 3, 3.1, 'pillar'); addSpike(88.7, 4.6, 2, true);
+        // ACT 2 (b34–65, Cube): Haunted Ledges -> TRUE MID-AIR SPIDER ORB snapping onto Upside-Down Chandeliers!
+        addPortal(34.0, 'cube');
+        addSpike(36.8, 0, 2);
+        addBlock(39.6, 1.3, 10, 0.8);
+        addSpike(41.2, 0, 28);
+        addBlock(43.0, 2.2, 9, 0.8);
+        // GENUINE MID-AIR SPIDER ORB: jump off b43.0 ledge and snap mid-air straight onto the ceiling!
+        addOrb(46.2, 3.7, 'spider');
+        addPortal(49.5, 'grav_up');
+        addSpike(50.8, CEIL_Y, 2, true);
+        addBlock(53.0, 4.1, 10, 1.0);
+        addSpike(56.2, CEIL_Y, 2, true);
+        addBlock(58.5, 5.7, 9, 0.8, 'crumble');
+        addSpike(59.2, CEIL_Y, 12, true);
+        addOrb(61.5, 5.0, 'jump');
+        addPortal(63.5, 'grav_down');
+        addSpike(65.2, 0, 1);
 
-        addPortal(93.5, 'cube');
-        addSpike(98.5, 0, 2); addSpike(102, 0, 3);
-        addPad(105.5, 0); addSpike(106.1, 0, 4); addCoin(107.6, 4.55);
-        addSpike(111, 0, 5); addOrb(111.35, 2.0);
-        addSpike(115.5, 0, 3); addSpike(119, 0, 1);
+        // ACT 3 (b66–94.5, Wing — Music Drop Locked!): Belltower Orbiting Ecto-Saws + Floor/Ceil Flames!
+        addPortal(66.0, 'fly');
+        addSpike(68.2, 0, 4);
+        addSaw(71.5, 3.6, 0.85, { orbitR: 1.2, orbitSpeed: 0.45, orbitPhase: 0 });
+        addSpike(73.5, CEIL_Y, 4, true);
+        addBlock(76.5, 2.6, 10, 0.8);
+        addSpike(77.5, 0, 4);
+        addSaw(81.0, 4.0, 0.85, { bobAmp: 1.3, bobFreq: 0.42, bobPhase: Math.PI });
+        addCoin(82.5, 5.4);
+        addSpike(84.5, CEIL_Y, 4, true);
+        addBlock(87.0, 4.7, 10, 0.8);
+        addSpike(88.5, 0, 4);
+        addSaw(91.5, 2.4, 0.85);
+        addSpike(93.0, CEIL_Y, 3, true);
+
+        // ACT 4 (b94.5–122, Spider): Multi-Tier Crypt Escape + REACHABLE Ceiling Coin 3!
+        addPortal(94.5, 'spider');
+        addSpike(97.2, 0, 3);
+        addBlock(100.5, 4.6, 16, 0.7);
+        addSpike(102.0, CEIL_Y, 3, true);
+        addBlock(106.0, 2.2, 16, 0.7);
+        addSpike(107.5, 0, 3);
+        addCoin(111.5, 6.4);
+        addSpike(112.0, 0, 3);
+        addSpike(116.0, CEIL_Y, 3, true);
+        addSpike(119.0, 0, 2);
       })
     },
 
-    // ---- STAGE 8: NEON HAMSTER ARCADE (8-Bit Wireframe · Laser Saws · WAVE + BALL!) ----
+    // ---- STAGE 8: NEON HAMSTER ARCADE (1.25× Hyper Bumpers · Hyper Wave · Phase Bridges · Chain-Smash!) ----
     {
       id: 'hamster_arcade', num: 8,
       name: 'Neon Hamster Arcade', shortName: 'Hamster Arcade',
-      theme: 'hamster', themeLabel: 'Hamster', modesTag: 'Cube · Wave · Ball',
+      theme: 'hamster', themeLabel: 'Hamster', modesTag: '1.25× Bumpers · Phase · Smash',
       diff: 'Hard', diffClass: 'diff-hard',
-      bpm: 142, beats: 126, biome: 'hamster_arcade',
+      bpm: 142, beats: 126, biome: 'hamster_arcade', hasSpeedPortals: true,
       palette: {
         skyTop: '#090d1f', skyBot: '#1e1b4b', sun: '#f472b6',
         hillFar: '#1e3a8a', hillNear: '#0f172a',
@@ -1122,41 +1329,75 @@
         spikeFill: '#fde047', spikeShade: '#f43f5e', spikeStroke: '#09090b',
         accent: '#38bdf8', pulse: '#f472b6'
       },
-      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addCoin, addPortal }) => {
-        addSpike(9, 0, 2); addSpike(12.2, 0, 2); addSpike(15.6, 0, 3);
-        addPad(19.5, 0); addSpike(20.1, 0, 4);
-        addBlock(24.5, 0, 6, 1.5); addSpike(28.5, 0, 2);
-        addSpike(32, 0, 5); addOrb(32.35, 2.1);
-        addBlock(33.9, 0, 12, 2.2); addSpike(35.6, 2.2, 1); addPad(36.55, 2.2); addCoin(38.4, 5.5);
-        addSpike(42, 0, 3); addSpike(46, 0, 2);
-        addSpike(49.5, 0, 5); addOrb(49.85, 2.0); addSpike(53.5, 0, 3);
+      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addSaw, addCoin, addPortal }) => {
+        // ACT 1 (b1.8–20, Cube 1.25× HYPER): Elastic Bumper Sky Cascade + Survivable Coin 1!
+        addPortal(1.8, 'speed_fast');
+        addSpike(3.4, 0, 1);
+        addBlock(6.5, 0, 5, 1.0, 'bumper');
+        addSpike(8.0, 0, 28);
+        addBlock(8.5, 1.4, 8, 1.0, 'bumper');
+        addBlock(10.8, 2.0, 8, 1.0, 'bumper');
+        addCoin(12.0, 5.4);
+        addBlock(13.0, 1.4, 10, 1.0, 'bumper');
+        addBlock(15.5, 1.2, 16, 0.9);
+        addSaw(18.0, 4.4, 0.75);
 
-        // NEON WAVE -> BALL ARCADE MIX!
-        addPortal(58.5, 'wave');
-        addBlock(63.5, 0, 3, 2.7, 'pillar');
-        addBlock(68, 4.6, 3, 3.1, 'pillar');
-        addBlock(72.5, 0, 2.5, 2.7, 'pillar'); addBlock(72.5, 5.9, 2.5, 1.8, 'pillar');
-        addCoin(76.2, 2.1);
-        addPortal(78.5, 'ball');
-        addSpike(83, 0, 3, false);
-        addSpike(87.5, CEIL_Y, 3, true);
-        addSpike(92, 0, 3, false);
+        // ACT 2 (b20–42, 1.25× HYPER Laser-Saw Wave Matrix!):
+        addPortal(20.0, 'wave');
+        addSpike(22.5, 0, 4); addSaw(24.5, 2.0, 0.9);
+        addSpike(26.5, CEIL_Y, 4, true); addSaw(28.0, 5.2, 0.9);
+        addSpike(30.5, 0, 4); addSaw(32.0, 2.2, 0.9); addSaw(32.0, 6.2, 0.85);
+        addSpike(34.5, CEIL_Y, 4, true);
+        addSaw(36.8, 3.8, 0.9, { bobAmp: 1.0, bobFreq: 0.45, bobPhase: 0 });
+        addSpike(39.0, 0, 4);
 
-        addPortal(96.5, 'cube');
-        addSpike(101.5, 0, 2); addSpike(105, 0, 3);
-        addPad(109, 0); addSpike(109.6, 0, 4); addCoin(111.2, 4.55);
-        addSpike(114.5, 0, 5); addOrb(114.85, 2.0);
-        addSpike(119, 0, 3); addSpike(122.5, 0, 2);
+        // ACT 3A (b42–56, 1.0× Cube): Beat-Toggle Synth Phase Bridges + Double Dash-Smash!
+        addPortal(42.0, 'speed_norm');
+        addPortal(42.5, 'cube');
+        addBlock(44.0, 1.3, 14, 0.8, 'phase', { phaseGroup: 1, phasePeriod: 4 });
+        addSpike(45.5, 0, 24);
+        addBlock(48.0, 2.2, 14, 0.8, 'phase', { phaseGroup: 0, phasePeriod: 4 });
+        addOrb(51.8, 3.0, 'dash');
+        addBlock(53.4, 2.0, 2, 2.6, 'smash');
+
+        // ACT 3B (b56–96, Ball — Music Drop Locked!): Arcade Bumpers + Flip Orbs + Phase Ball!
+        addPortal(56.0, 'ball');
+        addSpike(58.8, 0, 3);
+        addBlock(62.5, 0, 4, 1.0, 'bumper'); addSpike(63.6, 0, 2);
+        addSpike(67.2, CEIL_Y, 3, true);
+        addSaw(70.5, 3.6, 0.85, { bobAmp: 1.0, bobFreq: 0.45, bobPhase: 0 });
+        addSpike(74.0, 0, 3);
+        addBlock(77.0, 6.6, 4, 1.0, 'bumper'); addSpike(78.1, CEIL_Y, 2, true);
+        addOrb(81.5, 3.6, 'flip'); addSpike(82.0, 0, 3);
+        addBlock(84.2, 3.2, 13, 0.8, 'phase', { phaseGroup: 1, phasePeriod: 4 });
+        addCoin(86.0, 5.6);
+        addSpike(86.0, CEIL_Y, 3, true);
+        addSaw(86.2, 0.6, 0.85);
+        addPad(91.0, CEIL_Y, true, 'flip'); addSpike(91.5, CEIL_Y, 3, true);
+        addSpike(94.5, 0, 2);
+
+        // ACT 4 (b96–126, Cube 1.25× HYPER): Passive-Safe Elastic Bumper + Super Trampoline + Double Smash!
+        addPortal(96.0, 'cube');
+        addPortal(98.0, 'speed_fast');
+        addBlock(100.5, 0, 4, 1.0, 'bumper'); addSpike(101.6, 0, 2);
+        addBlock(105.5, 1.5, 10, 0.8);
+        addPad(111.0, 0, false, 'super'); addSpike(111.6, 0, 5);
+        addCoin(112.5, 6.3);
+        addOrb(116.0, 3.2, 'dash');
+        addBlock(117.8, 2.2, 2, 2.6, 'smash');
+        addBlock(119.4, 2.2, 2, 2.6, 'smash');
+        addSpike(122.5, 0, 2);
       })
     },
 
-    // ---- STAGE 9: SAKURA AXOLOTL SHRINE (Shrine Lacquer · Origami Blades · ROBOT + UFO + WAVE!) ----
+    // ---- STAGE 9: SAKURA AXOLOTL SHRINE (Pagoda Rooftop Cube -> Lantern UFO -> Torii Wave -> Robot Finale!) ----
     {
       id: 'sakura_shrine', num: 9,
       name: 'Sakura Axolotl Shrine', shortName: 'Sakura Shrine',
-      theme: 'axolotl', themeLabel: 'Axolotl', modesTag: 'Robot · UFO · Wave',
+      theme: 'axolotl', themeLabel: 'Axolotl', modesTag: 'Pagoda Roof · Shuriken UFO · Torii',
       diff: 'Hard', diffClass: 'diff-hard',
       bpm: 144, beats: 130, biome: 'sakura_shrine',
+      startMode: 'cube', startY: 2.1,
       palette: {
         skyTop: '#be185d', skyBot: '#fbcfe8', sun: '#fff1f2',
         hillFar: '#9d174d', hillNear: '#831843',
@@ -1165,42 +1406,71 @@
         spikeFill: '#fff1f2', spikeShade: '#e11d48', spikeStroke: '#4c0519',
         accent: '#fda4af', pulse: '#ffe4e6'
       },
-      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addCoin, addPortal }) => {
-        addPortal(5, 'robot');
-        addSpike(9.5, 0, 2); addSpike(12.8, 0, 2); addSpike(16, 0, 3);
-        addBlock(19.5, 0, 10, 1.2); addBlock(22.5, 0, 12, 2.3); addSpike(24.3, 2.3, 1); addCoin(26.0, 4.1);
-        addSpike(29.5, 0, 3);
-        addPad(33, 0); addSpike(33.6, 0, 4);
-        addSpike(38, 0, 5); addOrb(38.35, 2.1);
-        addSpike(42, 0, 5); addOrb(42.35, 2.4);
-        addBlock(44.0, 0, 12, 2.2); addSpike(45.8, 2.2, 1);
-        addSpike(50, 0, 3); addSpike(54, 0, 2);
+      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addSaw, addWind, addCoin, addPortal }) => {
+        // ACT 1 (b0–14, Elevated Pagoda Rooftop Cube): Immediate Roof Hurdle -> Crumble Tatami -> Lantern Leap!
+        addBlock(0, 0, 26, 2.1);
+        addSpike(3.2, 2.1, 1);
+        addSpike(6.5, 0, 24);
+        addBlock(7.6, 2.4, 8, 0.8, 'crumble');
+        addCoin(9.2, 4.7);
+        addBlock(10.0, 2.0, 12, 0.8);
 
-        // UFO -> WAVE AERIAL SHRINE DANCE!
-        addPortal(59, 'ufo');
-        addBlock(64, 0, 3, 2.6, 'pillar'); addSpike(64.2, 2.6, 2, false);
-        addBlock(68.5, 4.6, 3, 3.1, 'pillar'); addSpike(68.7, 4.6, 2, true);
-        addBlock(73, 0, 2.5, 2.7, 'pillar'); addBlock(73, 5.9, 2.5, 1.8, 'pillar');
-        addCoin(76.8, 5.2);
-        addPortal(79, 'wave');
-        addBlock(84, 4.5, 3, 3.2, 'pillar');
-        addBlock(88.5, 0, 3, 2.8, 'pillar');
-        addBlock(93, 4.6, 3, 3.1, 'pillar');
-        addBlock(97, 0, 2.5, 2.5, 'pillar');
+        // ACT 2 (b14–50, Temple Lantern UFO): Sakura Petal Wind-Gusts + Orbiting Shurikens + Bobbing Shrines!
+        addPortal(14.0, 'ufo');
+        addSpike(16.8, 0, 4);
+        addWind(17.8, 8, 52, 0, CEIL_Y);
+        addSaw(20.0, 1.5, 0.85);
+        addSpike(21.5, CEIL_Y, 4, true);
+        addBlock(23.5, 4.6, 10, 0.9);
+        addSaw(25.2, 1.5, 0.85);
+        addSpike(28.0, 0, 4);
+        addSaw(31.0, 3.6, 0.85, { orbitR: 1.15, orbitSpeed: 0.45, orbitPhase: 0 });
+        addSpike(34.2, CEIL_Y, 4, true);
+        addWind(35.2, 8, 54, 0, CEIL_Y);
+        addBlock(38.2, 2.0, 10, 0.9, 'normal', { bobAmp: 0.65, bobFreq: 0.4, bobPhase: 0 });
+        addCoin(40.0, 5.2);
+        addSpike(41.5, CEIL_Y, 4, true);
+        addSpike(44.5, 0, 4);
+        addSaw(46.2, 5.3, 0.85);
+        addSpike(48.0, CEIL_Y, 3, true);
 
-        addPortal(101.5, 'cube');
-        addSpike(106.5, 0, 2); addSpike(110, 0, 3);
-        addPad(113.5, 0); addSpike(114.1, 0, 4); addCoin(115.7, 4.6);
-        addSpike(119, 0, 5); addOrb(119.35, 2.1);
-        addSpike(123.5, 0, 3); addSpike(127, 0, 2);
+        // ACT 3 (b50–94, Wave — Music Drop Locked!): Angled Torii Gate Archways + Orbiting Shurikens!
+        addPortal(50.0, 'wave');
+        addBlock(53.0, 0, 5, 2.2); addBlock(53.0, 5.4, 5, 2.3);
+        addSpike(57.8, 0, 4); addBlock(58.0, 4.5, 6, 3.2);
+        addSpike(62.5, CEIL_Y, 4, true); addBlock(62.5, 0, 6, 2.9);
+        addSaw(67.2, 3.7, 0.8, { orbitR: 1.05, orbitSpeed: 0.45, orbitPhase: 0.7 });
+        addSpike(67.5, 0, 4);
+        addBlock(72.0, 2.8, 9, 1.5); addSpike(72.5, CEIL_Y, 4, true);
+        addSpike(76.8, 0, 4);
+        addSaw(79.5, 4.5, 0.85, { bobAmp: 0.85, bobFreq: 0.4, bobPhase: 1.2 });
+        addSpike(82.5, CEIL_Y, 4, true);
+        addSaw(85.5, 3.6, 0.8, { orbitR: 1.0, orbitSpeed: 0.45, orbitPhase: 2.1 });
+        addSpike(86.5, 0, 4);
+        addSpike(91.0, CEIL_Y, 3, true);
+
+        // ACT 4 (b94–130, Robot): Grand Pagoda Eaves + Anti-Hold Gate + Double Jet-Dash Koi Pond Leap!
+        addPortal(94.0, 'robot');
+        addBlock(96.5, 3.9, 14, 1.0);
+        addSpike(98.0, 0, 1);
+        addBlock(101.2, 1.3, 10, 0.8);
+        addSpike(103.5, 0, 54);
+        addBlock(105.0, 2.2, 9, 0.8, 'crumble');
+        addBlock(108.2, 1.8, 10, 0.9, 'normal', { bobAmp: 0.45, bobFreq: 0.4, bobPhase: 0 });
+        addOrb(112.0, 2.9, 'dash');
+        addCoin(114.0, 3.2);
+        addOrb(115.2, 2.9, 'dash');
+        addBlock(118.5, 1.6, 12, 0.9);
+        addSpike(122.8, 0, 2);
+        addSpike(126.0, 0, 5); addOrb(126.4, 2.1, 'jump');
       })
     },
 
-    // ---- STAGE 10: MT. EMBER CHAMPION (Magma Basalt · Lava Crystals · ALL-MODES GAUNTLET!) ----
+    // ---- STAGE 10: MT. EMBER CHAMPION (Rapid-Fire All 7 Modes Volcanic Boss Arena!) ----
     {
       id: 'ember', num: 10,
       name: 'Mt. Ember Champion', shortName: 'Mt. Ember',
-      theme: 'pokemon', themeLabel: 'Pokémon', modesTag: 'All 7 Modes!',
+      theme: 'pokemon', themeLabel: 'Pokémon', modesTag: 'All 7 Modes Volcanic Boss!',
       diff: 'Insane', diffClass: 'diff-insane',
       bpm: 150, beats: 138, biome: 'ember',
       palette: {
@@ -1211,45 +1481,87 @@
         spikeFill: '#fb923c', spikeShade: '#b91c1c', spikeStroke: '#09090b',
         accent: '#ef4444', pulse: '#fde047'
       },
-      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addCoin, addPortal }) => {
-        addSpike(9.5, 0, 2); addSpike(12.8, 0, 2); addSpike(16.2, 0, 3);
-        addSpike(20.0, 0, 2); addSpike(23.5, 0, 3);
-        addPad(27.5, 0); addSpike(28.1, 0, 4);
-        addBlock(31.5, 0, 5, 1.4);
-        addBlock(36.5, 0, 4, 1.2);
-        addSpike(39.5, 0, 5); addOrb(39.85, 2.2);
-        addBlock(41.2, 0, 12, 2.4); addSpike(43.0, 2.4, 1); addCoin(45.2, 4.2);
-        addSpike(49, 0, 3); addSpike(53, 0, 3);
-        addSpike(56.8, 0, 5); addOrb(57.15, 2.0);
+      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addSaw, addWind, addCoin, addPortal }) => {
+        // ACT 1 (b3–16, Rapid Cube): Obsidian Double Dash-Smash Fortress!
+        addSpike(3.0, 0, 2);
+        addBlock(6.0, 0, 12, 1.5);
+        addSpike(9.2, 0, 22);
+        addOrb(10.0, 2.8, 'dash');
+        addBlock(11.6, 1.8, 2, 2.7, 'smash');
+        addBlock(13.0, 1.8, 2, 2.7, 'smash');
 
-        // CHAMPION ALL-MODES GAUNTLET: UFO -> WAVE -> SPIDER -> WING!
-        addPortal(62, 'ufo');
-        addBlock(67, 0, 3, 2.7, 'pillar'); addSpike(67.2, 2.7, 2, false);
-        addBlock(71.5, 4.6, 3, 3.1, 'pillar'); addSpike(71.7, 4.6, 2, true);
-        addPortal(75.5, 'wave');
-        addBlock(80, 0, 3, 2.5, 'pillar'); addCoin(80.4, 5.2);
-        addBlock(84.5, 4.5, 3, 3.2, 'pillar');
-        addPortal(88.5, 'spider');
-        addSpike(93, 0, 3, false);
-        addSpike(97, CEIL_Y, 3, true);
-        addPortal(100.5, 'fly');
-        addBlock(105, 0, 3, 2.7, 'pillar'); addSpike(105.2, 2.7, 2, false);
-        addBlock(109, 4.6, 3, 3.1, 'pillar'); addSpike(109.2, 4.6, 2, true);
+        // ACT 2 (b16–38, Rapid Robot): Basalt Overhang + Magma Updraft Cliffs + Jump Orb!
+        addPortal(16.0, 'robot');
+        addBlock(19.0, 4.0, 14, 1.2);
+        addSpike(20.2, 0, 1);
+        addWind(23.5, 9, 88, 0, 5.5);
+        addBlock(26.5, 0, 10, 2.5);
+        addCoin(28.0, 4.8);
+        addSpike(29.8, 0, 16);
+        addOrb(30.8, 3.0, 'jump');
+        addBlock(32.5, 1.5, 14, 0.9);
 
-        addPortal(113.5, 'cube');
-        addSpike(118, 0, 3);
-        addPad(121.5, 0); addSpike(122.1, 0, 4); addCoin(123.7, 4.6);
-        addSpike(127, 0, 5); addOrb(127.35, 2.1);
-        addSpike(132, 0, 3); addSpike(135.5, 0, 2);
+        // ACT 3 (b38–62, Molten Pinball Ball — Staggered Floor/Ceil Spikes Kill 0-Tap Bypass Cleanly!):
+        addPortal(38.0, 'ball');
+        addSpike(41.0, 0, 3);
+        addBlock(44.5, 3.2, 14, 0.8);
+        addSpike(46.0, CEIL_Y, 3, true);
+        addBlock(48.5, 0, 4, 1.0, 'bumper'); addSpike(49.55, 0, 2);
+        addSpike(51.8, 0, 3);
+        addSaw(53.5, 3.8, 0.8, { bobAmp: 1.0, bobFreq: 0.45, bobPhase: 0 });
+        addSpike(54.8, CEIL_Y, 3, true);
+        addBlock(57.2, 6.6, 4, 1.0, 'bumper'); addSpike(58.25, CEIL_Y, 2, true);
+        addSpike(60.2, 0, 2);
+
+        // ACT 4 (b62–80, UFO — Music Drop Locked!): Active Caldera Patrol Saws + Floor/Ceil Lava Teeth!
+        addPortal(62.0, 'ufo');
+        addSpike(65.0, 0, 4);
+        addSaw(66.8, 3.6, 0.85, { bobAmp: 1.1, bobFreq: 0.45, bobPhase: 0 });
+        addSpike(69.0, CEIL_Y, 4, true);
+        addSaw(71.5, 3.6, 0.85, { bobAmp: 1.1, bobFreq: 0.45, bobPhase: Math.PI });
+        addSpike(74.0, 0, 4);
+        addBlock(75.5, 3.0, 8, 1.1);
+        addSpike(76.5, CEIL_Y, 4, true);
+        addSpike(79.0, 0, 3);
+
+        // ACT 5 (b80–97, Wave): Volcanic Chimney Diamond Shaft + Floor/Ceil Teeth!
+        addPortal(80.0, 'wave');
+        addBlock(83.5, 0, 6, 2.2); addBlock(83.5, 5.5, 6, 2.2);
+        addSpike(87.5, 0, 4); addSaw(89.0, 3.6, 0.9);
+        addCoin(90.8, 5.8);
+        addSpike(92.0, CEIL_Y, 4, true); addBlock(92.5, 4.4, 6, 3.3);
+        addSpike(93.0, 0, 3);
+        addSpike(95.5, CEIL_Y, 3, true);
+
+        // ACT 6 (b97–113, Spider): 3-Tier Obsidian Spire + TRUE MID-AIR Spider Snap Orb!
+        addPortal(97.0, 'spider');
+        addSpike(100.0, 0, 3);
+        addBlock(102.5, 2.9, 14, 0.7);
+        addSpike(104.5, CEIL_Y, 3, true);
+        addBlock(106.2, 3.2, 10, 0.7);
+        addSpike(109.0, 0, 10);
+        addOrb(109.2, 3.7, 'spider');
+
+        // ACT 7 (b113–138, Wing -> Cube Boss Sprint): Active Wing + Passive-Safe Super Pad + Final Boss Gate Smash!
+        addPortal(113.0, 'fly');
+        addSpike(115.5, 0, 4); addSaw(116.5, 2.0, 0.85);
+        addSpike(119.0, CEIL_Y, 4, true); addSaw(120.2, 5.3, 0.85);
+        addSpike(121.8, 0, 3);
+        addPortal(123.5, 'cube');
+        addPad(126.5, 0, false, 'super'); addSpike(127.1, 0, 4);
+        addCoin(127.7, 6.4);
+        addOrb(130.0, 3.2, 'dash');
+        addBlock(131.8, 2.0, 2, 2.8, 'smash');
+        addSpike(134.8, 0, 2);
       })
     },
 
-    // ---- STAGE 11: ZERO-G MOON HAMSTER (0.62G Moon Ball · Flip Orbs · Low-G UFO!) ----
+    // ---- STAGE 11: ZERO-G MOON HAMSTER (0.62G Lunar Odyssey: Ball -> UFO -> Moon-Base Spider -> Orbital Wing!) ----
     {
       id: 'moon_hamster', num: 11,
       name: 'Zero-G Moon Hamster', shortName: 'Moon Hamster',
       theme: 'hamster', themeLabel: 'Hamster', gravityTag: true,
-      modesTag: 'Moon Ball · Flip Orbs · UFO',
+      modesTag: '0.62G Lunar Ball · UFO · Spider · Wing',
       diff: 'Normal', diffClass: 'diff-normal',
       bpm: 124, beats: 112, biome: 'moon_space',
       gravScale: 0.62, startMode: 'ball',
@@ -1261,45 +1573,66 @@
         spikeFill: '#c084fc', spikeShade: '#7e22ce', spikeStroke: '#1e1b4b',
         accent: '#38bdf8', pulse: '#a5f3fc'
       },
-      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addCoin, addPortal }) => {
-        // Floaty 0.62G Moon Ball opening!
-        addSpike(9, 0, 2);
-        addSpike(13.5, CEIL_Y, 2, true);
-        addSpike(18, 0, 3);
-        addBlock(22.5, 3.0, 10, 1.0);
-        addSpike(24.5, 4.0, 1); addCoin(24.5, 1.5);
-        addSpike(28.5, CEIL_Y, 3, true);
+      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addSaw, addWind, addCoin, addPortal }) => {
+        // ACT 1 (b3–20, 0.62G Low-G Moon Ball): Immediate Lunar Craters + Orbiting Moon Saw!
+        addSpike(3.2, 0, 3);
+        addBlock(6.5, 2.4, 14, 0.9);
+        addSaw(8.5, 0.7, 0.8);
+        addBlock(12.2, 4.6, 14, 0.9);
+        addSaw(14.2, 6.8, 0.8);
+        addSaw(17.8, 3.6, 0.8, { orbitR: 1.15, orbitSpeed: 0.35, orbitPhase: 0 });
 
-        // Mid-Air Flip Orb & Gravity-Flip Pad Space Showcase!
-        addSpike(34, 0, 4); addOrb(34.2, 3.3, 'flip');
-        addPad(39.5, 0, false, 'flip'); addSpike(40.2, 0, 4);
-        addSpike(45, CEIL_Y, 4, true); addOrb(45.2, 4.0, 'flip');
-        addBlock(50, 3.2, 10, 1.0); addPad(51.2, 4.2, false, 'flip'); addCoin(52.8, 5.8);
-        addSpike(56, 0, 3);
+        // ACT 2 (b20–58, 0.62G Low-G Lunar UFO): Floating Asteroid Elevators + Tractor Beams + Orbiting Moons!
+        addPortal(20.0, 'ufo');
+        addSpike(23.0, 0, 4);
+        addSaw(25.5, 2.1, 0.85, { bobAmp: 0.8, bobFreq: 0.35, bobPhase: 0 });
+        addCoin(26.5, 5.4);
+        addSpike(28.5, CEIL_Y, 4, true);
+        addWind(29.8, 8, 48, 0, CEIL_Y);
+        addBlock(33.0, 2.8, 10, 0.9, 'normal', { bobAmp: 0.8, bobFreq: 0.35, bobPhase: 0 });
+        addSpike(34.5, 0, 4);
+        addSaw(38.0, 5.3, 0.85);
+        addSpike(41.0, CEIL_Y, 4, true);
+        addSaw(44.2, 3.7, 0.85, { orbitR: 1.15, orbitSpeed: 0.38, orbitPhase: 1.5 });
+        addSpike(45.5, 0, 4);
+        addWind(47.0, 8, 48, 0, CEIL_Y);
+        addBlock(50.5, 3.2, 12, 0.9);
+        addSpike(52.0, CEIL_Y, 4, true);
+        addSpike(55.5, 0, 3);
 
-        // Low-G 0.62G Lunar UFO Flight!
-        addPortal(60, 'ufo');
-        addBlock(65, 0, 3, 2.2, 'pillar'); addSpike(65.2, 2.2, 2, false);
-        addBlock(70, 5.0, 3, 2.7, 'pillar'); addSpike(70.2, 5.0, 2, true);
-        addBlock(75, 0, 3, 2.4, 'pillar'); addCoin(75.5, 5.2);
-        addBlock(80, 4.8, 3, 2.9, 'pillar'); addSpike(80.2, 4.8, 2, true);
+        // ACT 3 (b58–86, 0.62G Moon-Base Spider — Music Drop Locked!): Floating Airlock Decks + Flip & Dash Rings!
+        addPortal(58.0, 'spider');
+        addSpike(60.8, 0, 3);
+        addBlock(64.0, 4.4, 14, 0.8);
+        addSpike(65.5, CEIL_Y, 3, true);
+        addBlock(69.2, 2.4, 12, 0.8, 'normal', { bobAmp: 0.65, bobFreq: 0.35, bobPhase: 0 });
+        addSpike(70.5, 0, 3);
+        addCoin(73.2, 5.8);
+        addSaw(75.0, 3.6, 0.8, { orbitR: 1.1, orbitSpeed: 0.38, orbitPhase: 0.4 });
+        addSpike(76.5, CEIL_Y, 3, true);
+        addBlock(79.5, 3.3, 12, 0.8);
+        addSpike(81.5, 0, 3);
+        addSpike(84.0, CEIL_Y, 3, true);
 
-        // Moon Ball Flip Finale!
-        addPortal(86, 'ball');
-        addSpike(90.5, 0, 3);
-        addPad(94.5, CEIL_Y, true, 'flip'); addSpike(95.5, CEIL_Y, 3, true);
-        addOrb(99.5, 3.6, 'flip'); addSpike(100.5, 0, 4);
-        addSpike(106.5, CEIL_Y, 3, true);
-        addSpike(109.5, 0, 2);
+        // ACT 4 (b86–112, 0.62G Orbital Lunar Wing!): Zero-G Asteroid Slalom + Jet-Dash Ring Finale!
+        addPortal(86.0, 'fly');
+        addSpike(89.0, 0, 4); addSaw(91.0, 2.0, 0.85);
+        addSpike(93.8, CEIL_Y, 4, true); addSaw(95.5, 5.4, 0.85);
+        addSpike(98.2, 0, 4);
+        addOrb(101.2, 3.6, 'dash');
+        addCoin(103.5, 3.6);
+        addSaw(104.2, 6.2, 0.85); addSaw(104.2, 1.2, 0.85);
+        addSpike(107.2, CEIL_Y, 3, true);
+        addSpike(109.2, 0, 2);
       })
     },
 
-    // ---- STAGE 12: POKÉ-PINBALL ARCADE (100% Pure Ball · Bumpers · Ceiling Pads!) ----
+    // ---- STAGE 12: POKÉ-PINBALL ARCADE (Pure Ball · Elastic Bumper Cages · Smash Drop-Targets!) ----
     {
       id: 'poke_pinball', num: 12,
       name: 'Poké-Pinball Arcade', shortName: 'Poké-Pinball',
       theme: 'pokemon', themeLabel: 'Pokémon', gravityTag: true,
-      modesTag: 'Pure Ball · Bumpers · Pads',
+      modesTag: 'Bumper Cages · Smash Targets · Ball',
       diff: 'Normal', diffClass: 'diff-normal',
       bpm: 136, beats: 116, biome: 'pinball',
       gravScale: 1.12, startMode: 'ball',
@@ -1311,47 +1644,59 @@
         spikeFill: '#ef4444', spikeShade: '#991b1b', spikeStroke: '#0f172a',
         accent: '#facc15', pulse: '#f472b6'
       },
-      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addCoin, addPortal }) => {
-        // Pinball Bumper Launchers!
-        addBlock(9, 0, 4, 1.0, 'bumper'); addSpike(10.5, 0, 3);
-        addSpike(15, 0, 2);
-        addSpike(19, CEIL_Y, 3, true);
-        addBlock(23, 6.6, 4, 1.0, 'bumper'); addSpike(24.5, CEIL_Y, 3, true); addCoin(25.2, 3.4);
-        addSpike(29, 0, 3);
+      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addSaw, addCoin }) => {
+        // ACT 1 (b3–29, Pure Ball): Side-Safe Elastic Plunger Bumper Cage + Bobbing Chrome Spinners!
+        addBlock(3.2, 0, 4, 1.0, 'bumper');
+        addSpike(4.25, 0, 2);
+        addBlock(9.0, 6.6, 4, 1.0, 'bumper');
+        addSpike(10.05, CEIL_Y, 2, true);
+        addSaw(14.5, 3.7, 0.85, { bobAmp: 1.0, bobFreq: 0.45, bobPhase: 0 });
+        addBlock(17.5, 0, 4, 1.0, 'bumper');
+        addCoin(19.8, 4.4);
+        addBlock(22.0, 6.6, 4, 1.0, 'bumper');
+        addSpike(23.05, CEIL_Y, 2, true);
+        addSaw(27.0, 0.7, 0.85);
 
-        // Ceiling Bounce Pads & Automatic Flip Ramps!
-        addPad(33.5, 0, false, 'flip'); addSpike(34.2, 0, 4);
-        addPad(38.5, CEIL_Y, true, 'bounce'); addSpike(39.2, CEIL_Y, 4, true);
-        addBlock(44, 3.0, 16, 1.0);
-        addSpike(45.2, 4.0, 2); addSpike(47.0, 3.0, 2, true);
-        addPad(52.5, 0, false, 'flip'); addSpike(53.2, 0, 4); addCoin(54.5, 5.8);
-        addSpike(58, CEIL_Y, 3, true);
+        // ACT 2 (b30–59, Pure Ball): Dual-Lane Chrome Ramp + Moving Drop-Targets + Golden Jump Orb!
+        addPad(31.0, 0, false, 'flip'); addSpike(31.6, 0, 3);
+        addPad(36.0, CEIL_Y, true, 'bounce'); addSpike(36.6, CEIL_Y, 3, true);
+        addBlock(41.5, 3.0, 22, 0.8);
+        addBlock(44.0, 6.6, 4, 1.0, 'bumper');
+        addSaw(44.8, 0.7, 0.85);
+        addBlock(49.5, 2.8, 10, 0.8, 'normal', { bobAmp: 0.85, bobFreq: 0.4, bobPhase: 0 });
+        addCoin(51.8, 5.4);
+        addOrb(55.0, 1.5, 'jump'); addSpike(55.5, 0, 4);
 
-        // Mid-Air Flip-Orb Pinball Combos!
-        addSpike(64, 0, 4); addOrb(64.2, 3.5, 'flip');
-        addBlock(69, 0, 4, 1.1, 'bumper'); addSpike(70.5, 0, 3);
-        addSpike(74.5, CEIL_Y, 4, true); addOrb(74.8, 4.1, 'flip');
-        addBlock(79.5, 2.8, 10, 1.0); addBlock(80.5, 6.6, 4, 1.0, 'bumper'); addCoin(82, 5.0);
-        addSpike(86.5, 0, 3);
+        // ACT 3 (b60–90, Pure Ball — Music Drop Locked!): Flip Orbs + Chain Dash-Smash Pinball Drop-Targets!
+        addOrb(60.5, 3.5, 'flip'); addSpike(61.0, 0, 4);
+        addOrb(65.5, 3.8, 'dash');
+        addBlock(67.2, 2.5, 2, 2.8, 'smash');
+        addBlock(68.7, 2.5, 2, 2.8, 'smash');
+        addBlock(72.5, 0, 4, 1.0, 'bumper'); addSpike(73.55, 0, 2);
+        addBlock(77.5, 3.0, 14, 0.9);
+        addBlock(79.5, 6.6, 4, 1.0, 'bumper');
+        addCoin(81.5, 4.9);
+        addSaw(85.5, 3.6, 0.85, { bobAmp: 0.9, bobFreq: 0.48, bobPhase: 1.5 });
+        addSaw(86.0, 0.7, 0.85);
 
-        // Multiball Bonus Finale!
-        addPad(91.5, 0, false, 'flip'); addSpike(92.2, 0, 4);
-        addPad(96.5, CEIL_Y, true, 'flip'); addSpike(97.2, CEIL_Y, 4, true);
-        addBlock(102, 0, 4, 1.0, 'bumper'); addSpike(103.5, 0, 3);
-        addSpike(108, CEIL_Y, 3, true);
-        addSpike(112, 0, 2);
+        // ACT 4 (b90–116, Pure Ball): Tilt-Proof Jackpot Bumper Frenzy!
+        addPad(91.0, 0, false, 'flip'); addSpike(91.6, 0, 3);
+        addPad(96.0, CEIL_Y, true, 'flip'); addSpike(96.6, CEIL_Y, 3, true);
+        addBlock(101.0, 0, 4, 1.0, 'bumper'); addSpike(102.05, 0, 2);
+        addBlock(106.5, 6.6, 4, 1.0, 'bumper'); addSpike(107.55, CEIL_Y, 2, true);
+        addSaw(111.5, 0.7, 0.85);
       })
     },
 
-    // ---- STAGE 13: AXOLOTL GRAVITY REEF (Upside-Down Cube · 0.80G Ball · Wave!) ----
+    // ---- STAGE 13: AXOLOTL GRAVITY REEF (UPSIDE-DOWN CEILING START · Whirlpool Pearl Saws · Mirror Cube) ----
     {
       id: 'gravity_reef', num: 13,
       name: 'Axolotl Gravity Reef', shortName: 'Gravity Reef',
       theme: 'axolotl', themeLabel: 'Axolotl', gravityTag: true,
-      modesTag: 'Flip Cube · Ball · Wave',
+      modesTag: 'Ceiling Start · Whirlpool · Mirror',
       diff: 'Hard', diffClass: 'diff-hard',
       bpm: 132, beats: 122, biome: 'gravity_reef',
-      gravScale: 0.80, startMode: 'cube',
+      gravScale: 0.80, startMode: 'cube', startGravDir: -1,
       palette: {
         skyTop: '#042f2e', skyBot: '#4c1d95', sun: '#5eead4',
         hillFar: '#115e59', hillNear: '#3b0764',
@@ -1360,54 +1705,71 @@
         spikeFill: '#f472b6', spikeShade: '#9d174d', spikeStroke: '#2e1065',
         accent: '#2dd4bf', pulse: '#c4b5fd'
       },
-      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addCoin, addPortal }) => {
-        // 0.80G Smooth Reef Cube Intro
-        addSpike(9, 0, 2);
-        addBlock(13, 0, 6, 1.3);
-        addSpike(17, 0, 2);
-        addPad(20.5, 0); addSpike(21.1, 0, 4); addCoin(22.5, 4.7);
+      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addSaw, addWind, addCoin, addPortal }) => {
+        // ACT 1 (b3–33, Upside-Down Cube): Ceiling Stalactites -> Hanging Staircase -> Inverted Crumble Reef!
+        addSpike(3.2, CEIL_Y, 2, true);
+        addSpike(7.0, CEIL_Y, 2, true);
+        addBlock(10.5, 6.4, 8, 1.2);
+        addBlock(13.5, 5.4, 8, 2.2);
+        addBlock(16.8, 4.4, 10, 3.2);
+        addCoin(18.0, 2.3);
+        addSpike(20.8, CEIL_Y, 22, true);
+        addBlock(20.6, 5.1, 7, 0.7, 'crumble');
+        addOrb(23.1, 4.4, 'jump');
+        addOrb(24.5, 3.3, 'dash');
+        addPortal(28.8, 'grav_down');
+        addSpike(31.2, 0, 2);
 
-        // UPSIDE-DOWN CEILING CUBE!
-        addPortal(27, 'grav_up');
-        addSpike(32.5, CEIL_Y, 2, true);
-        addSpike(37, CEIL_Y, 2, true);
-        addBlock(41, 6.3, 6, 1.3);
-        addSpike(45.5, CEIL_Y, 2, true);
-        addPortal(49.5, 'grav_down');
+        // ACT 2 (b34.5–67, 0.80G Whirlpool Ball): Up/Down Vortexes + Orbiting Pearl Saw + Coral Ledge!
+        addPortal(34.5, 'ball');
+        addSpike(36.8, 0, 2);
+        addWind(37.5, 9, 64, 0, CEIL_Y);
+        addSaw(40.5, 0.9, 0.85);
+        addBlock(44.0, 3.2, 16, 0.8);
+        addCoin(46.5, 5.4);
+        addSaw(46.8, 0.8, 0.85);
+        addWind(51.0, 9, -50, 0, CEIL_Y);
+        addSaw(53.5, 6.5, 0.85);
+        addSaw(58.5, 3.8, 0.8, { orbitR: 1.1, orbitSpeed: 0.4, orbitPhase: 0 });
+        addSpike(58.5, 0, 3);
+        addOrb(62.5, 3.5, 'flip'); addSpike(63.2, CEIL_Y, 4, true);
+        addSpike(66.2, 0, 3);
 
-        // 0.80G Whirlpool Ball + Mid-Air Flip Orbs!
-        addPortal(53.5, 'ball');
-        addSpike(58, 0, 3);
-        addSpike(62.5, CEIL_Y, 3, true);
-        addBlock(67, 3.0, 12, 1.0); addCoin(69, 5.4); addSpike(69.5, 4.0, 2);
-        addSpike(74, 0, 4); addOrb(74.3, 3.4, 'flip');
-        addSpike(78.5, CEIL_Y, 3, true);
+        // ACT 3 (b68–96, 0.80G Wave — Music Drop Locked!): Active Floor+Ceil Coral Teeth!
+        addPortal(68.0, 'wave');
+        addSpike(71.0, 0, 4); addBlock(72.5, 4.8, 8, 2.9);
+        addSpike(76.5, CEIL_Y, 4, true); addSaw(77.8, 2.2, 0.9);
+        addSpike(81.5, 0, 4); addBlock(82.5, 2.8, 10, 1.5);
+        addCoin(84.2, 5.8);
+        addSpike(87.0, CEIL_Y, 4, true);
+        addSaw(89.0, 4.4, 0.9, { bobAmp: 0.85, bobFreq: 0.4, bobPhase: 0 });
+        addSpike(92.5, 0, 4);
+        addSpike(94.2, CEIL_Y, 3, true);
 
-        // Bioluminescent Wave Trench
-        addPortal(82.5, 'wave');
-        addBlock(87, 0, 3, 2.3, 'pillar');
-        addBlock(91.5, 4.8, 3, 2.9, 'pillar');
-        addBlock(96, 0, 3, 2.4, 'pillar'); addCoin(96.5, 5.2);
-
-        // Dual-Gravity Cube Finale!
-        addPortal(100.5, 'cube');
-        addSpike(105, 0, 2);
-        addPortal(108.5, 'grav_up');
-        addSpike(113.5, CEIL_Y, 2, true);
-        addPortal(117, 'grav_down');
-        addSpike(120, 0, 2);
+        // ACT 4 (b96–122, Upside-Down Mirror Cube!): Anti-Hold Overhangs + Rapid Gravity-Flip Finale!
+        addPortal(96.0, 'cube');
+        addPortal(97.0, 'grav_up');
+        addSpike(100.2, CEIL_Y, 2, true);
+        addBlock(102.2, 4.1, 6, 1.0);
+        addSpike(105.5, CEIL_Y, 2, true);
+        addBlock(107.2, 4.1, 6, 1.0);
+        addSpike(109.5, CEIL_Y, 4, true); addOrb(109.8, 5.4, 'jump');
+        addOrb(112.5, 4.2, 'dash');
+        addSpike(115.5, CEIL_Y, 2, true);
+        addPortal(117.2, 'grav_down');
+        addSpike(119.5, 0, 2);
       })
     },
 
-    // ---- STAGE 14: BIKINI BOTTOM JELLYFISH JAM (Speed Portals · Jelly Ball · Flip Robot!) ----
+    // ---- STAGE 14: BIKINI BOTTOM JELLYFISH JAM (UNIQUE UFO Opener · Disco Cloud Cube · Hanging Robot · Hyper Wing!) ----
     {
       id: 'jellyfish_jam', num: 14,
       name: 'Bikini Bottom Jellyfish Jam', shortName: 'Jellyfish Jam',
       theme: 'pokemon', themeLabel: 'Bikini', gravityTag: true,
-      modesTag: 'Speed · Ball · Flip Robot',
+      modesTag: 'Disco UFO · Cloud Floor · Speed Rave',
       diff: 'Hard', diffClass: 'diff-hard',
       bpm: 140, beats: 126, biome: 'jellyfish_jam',
-      gravScale: 0.90, hasSpeedPortals: true, startMode: 'cube',
+      gravScale: 0.90, hasSpeedPortals: true, startMode: 'ufo',
       palette: {
         skyTop: '#701a75', skyBot: '#0284c7', sun: '#f472b6',
         hillFar: '#86198f', hillNear: '#0369a1',
@@ -1416,56 +1778,78 @@
         spikeFill: '#c084fc', spikeShade: '#7e22ce', spikeStroke: '#3b0764',
         accent: '#f472b6', pulse: '#fde047'
       },
-      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addCoin, addPortal }) => {
-        // Disco Jelly Bumper Cube Intro
-        addSpike(9, 0, 2);
-        addBlock(13, 0, 4, 1.1, 'bumper'); addSpike(14.5, 0, 3);
-        addSpike(19, 0, 2);
-        addBlock(22.5, 0, 6, 1.3); addCoin(23.5, 3.2);
+      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addSaw, addWind, addCoin, addPortal }) => {
+        // ACT 1 (b3–32, UNIQUE DISCO UFO OPENER!): 1.0× -> 0.8× CHILL Groove with Bubble Updrafts & Strobe Teeth!
+        addSpike(3.2, 0, 4);
+        addSaw(5.2, 5.4, 0.85);
+        addSpike(7.5, CEIL_Y, 4, true);
+        addWind(8.5, 8, 52, 0, CEIL_Y);
+        addSpike(11.0, 0, 4);
+        addSaw(13.0, 2.2, 0.85, { bobAmp: 0.9, bobFreq: 0.4, bobPhase: 0 });
+        addCoin(14.5, 5.2);
+        addPortal(16.5, 'speed_slow');
+        addSpike(19.0, CEIL_Y, 4, true);
+        addBlock(21.0, 2.5, 8, 1.0);
+        addSpike(22.0, 0, 4);
+        addSpike(25.0, CEIL_Y, 4, true);
+        addSaw(26.8, 4.8, 0.85);
+        addSpike(29.0, 0, 4);
 
-        // 0.8× CHILL Jelly Ball -> 1.25× HYPER Drop!
-        addPortal(28.5, 'ball');
-        addPortal(30.5, 'speed_slow');
-        addSpike(35, 0, 3);
-        addSpike(39.5, CEIL_Y, 3, true);
-        addOrb(43.5, 3.5, 'flip'); addSpike(44.5, 0, 4);
+        // ACT 2 (b32–62, 1.0× Cube): Disco One-Way Cloud Dancefloor + Bobbing Jelly Elevators + Elastic Bumper!
+        addPortal(32.0, 'speed_norm');
+        addPortal(33.0, 'cube');
+        addSpike(35.8, 0, 2);
+        addBlock(38.5, 1.0, 9, 0.8, 'normal', { bobAmp: 0.45, bobFreq: 0.4, bobPhase: 0 });
+        addSpike(39.8, 0, 42);
+        addBlock(41.5, 1.8, 10, 0.7, 'cloud');
+        addOrb(45.0, 2.6, 'jump');
+        addBlock(46.8, 2.4, 10, 0.7, 'cloud');
+        addCoin(48.5, 4.9);
+        addBlock(50.5, 1.5, 7, 0.9, 'bumper');
+        addBlock(54.0, 1.8, 14, 0.9);
+        addSpike(59.8, 0, 2);
 
-        addPortal(48.5, 'speed_fast');
-        addPad(53, 0, false, 'flip'); addSpike(53.7, 0, 4);
-        addSpike(59, CEIL_Y, 3, true); addCoin(60, 2.0);
+        // ACT 3 (b62–90, Music Drop Locked! Upside-Down Hanging Disco Robot w/ Anti-Hold Overhangs + Cloud Decks!)
+        addPortal(62.0, 'robot');
+        addPortal(63.2, 'grav_up');
+        addSpike(65.5, CEIL_Y, 2, true);
+        addBlock(69.2, 4.0, 10, 1.0);
+        addSpike(70.5, CEIL_Y, 1, true);
+        addBlock(73.5, 5.2, 10, 0.7, 'cloud');
+        addSpike(74.5, CEIL_Y, 34, true);
+        addBlock(77.2, 4.6, 10, 0.7, 'cloud');
+        addOrb(81.0, 4.2, 'jump');
+        addBlock(82.8, 4.8, 10, 0.7, 'cloud');
+        addPortal(86.5, 'grav_down');
+        addSpike(88.2, 0, 2);
 
-        // 1.0× SYNC Upside-Down Jet-Boot Robot!
-        addPortal(64, 'speed_norm');
-        addPortal(66, 'robot');
-        addPortal(68, 'grav_up');
-        addSpike(73.5, CEIL_Y, 2, true);
-        addSpike(78.5, CEIL_Y, 3, true);
-        addBlock(83, 6.2, 5, 1.4);
-        addPortal(88, 'grav_down');
-
-        // Disco Spider Rave!
-        addPortal(91.5, 'spider');
-        addSpike(96, 0, 3);
-        addSpike(100.5, CEIL_Y, 3, true); addCoin(101.5, 2.2);
-        addSpike(105, 0, 3);
-
-        // Hyper Cube Encore!
-        addPortal(110.5, 'cube');
-        addPortal(112.5, 'speed_fast');
-        addPad(116.5, 0); addSpike(117.1, 0, 4);
-        addSpike(122.5, 0, 2);
+        // ACT 4 (b90–126, 1.25× HYPER Disco Wing Rave -> Super Trampoline Encore!)
+        addPortal(90.0, 'fly');
+        addPortal(91.5, 'speed_fast');
+        addSpike(94.5, 0, 4); addSaw(96.5, 2.1, 0.85);
+        addSpike(98.5, CEIL_Y, 4, true); addSaw(100.5, 5.2, 0.85);
+        addWind(102.5, 8, 54, 0, CEIL_Y);
+        addSpike(104.0, 0, 4);
+        addSaw(106.0, 3.6, 0.85, { bobAmp: 0.9, bobFreq: 0.45, bobPhase: 0 });
+        addSpike(108.5, CEIL_Y, 4, true);
+        addSpike(111.0, 0, 4);
+        addPortal(113.0, 'cube');
+        addPad(115.5, 0, false, 'super'); addSpike(116.1, 0, 4);
+        addCoin(117.0, 6.3);
+        addOrb(120.2, 3.2, 'dash');
+        addSpike(123.5, 0, 2);
       })
     },
 
-    // ---- STAGE 15: MAGNET LAB OVERDRIVE (1.25G High-Snap Magnet Ball · Flip Orbs · Spider!) ----
+    // ---- STAGE 15: MAGNET LAB OVERDRIVE (1.25G HEAVY Reactor Wing -> Magnet Spider -> Hyper Phase Robot -> Wave Core!) ----
     {
       id: 'magnet_lab', num: 15,
       name: 'Magnet Lab Overdrive', shortName: 'Magnet Lab',
       theme: 'pokemon', themeLabel: 'Pokémon', gravityTag: true,
-      modesTag: 'Magnet Ball · Flip · Spider',
+      modesTag: '1.25G Reactor Wing · Phase Robot · Core',
       diff: 'Insane', diffClass: 'diff-insane',
       bpm: 148, beats: 134, biome: 'magnet_lab',
-      gravScale: 1.25, hasSpeedPortals: true, startMode: 'ball',
+      gravScale: 1.25, hasSpeedPortals: true, startMode: 'fly', startY: 3.4,
       palette: {
         skyTop: '#020617', skyBot: '#1e293b', sun: '#38bdf8',
         hillFar: '#1e1b4b', hillNear: '#0f172a',
@@ -1474,43 +1858,71 @@
         spikeFill: '#ef4444', spikeShade: '#38bdf8', spikeStroke: '#020617',
         accent: '#38bdf8', pulse: '#ef4444'
       },
-      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addCoin, addPortal }) => {
-        // High-Snap 1.25G Magnet Ball Gauntlet!
-        addSpike(9, 0, 3);
-        addSpike(13, CEIL_Y, 3, true);
-        addSpike(17, 0, 3);
-        addBlock(21, 3.1, 10, 1.0); addSpike(23, 4.1, 2); addCoin(23.5, 1.6);
-        addSpike(27.5, CEIL_Y, 4, true); addOrb(27.8, 4.0, 'flip');
-        addPad(32.5, 0, false, 'flip'); addSpike(33.2, 0, 4);
-        addPad(37, CEIL_Y, true, 'bounce'); addSpike(37.7, CEIL_Y, 4, true);
+      build: () => buildStageObjects(({ addSpike, addBlock, addPad, addOrb, addSaw, addWind, addCoin, addPortal }) => {
+        // ACT 1A (b3–18, 1.25G HEAVY Magnetic Reactor Wing Dive!) -> ACT 1B (b18–38, Magnet Spider w/ Mid-Air Snap Orb!)
+        addSpike(3.5, 0, 4); addSaw(5.2, 1.8, 0.85);
+        addSpike(7.5, CEIL_Y, 4, true); addSaw(9.0, 5.4, 0.85);
+        addBlock(11.5, 2.8, 10, 1.0);
+        addCoin(12.8, 5.4);
+        addSpike(12.0, 0, 4);
+        addSpike(15.2, CEIL_Y, 4, true);
+        addPortal(18.0, 'spider');
+        addSpike(20.5, 0, 3);
+        addBlock(23.0, 2.8, 10, 0.8);
+        addSpike(25.2, 0, 14);
+        // GENUINE MID-AIR SPIDER ORB: step off magnetic rail over spikes and snap mid-air to ceiling!
+        addOrb(26.2, 3.6, 'spider');
+        addSpike(29.8, CEIL_Y, 3, true);
+        addPad(33.2, 0, false, 'flip'); addSpike(33.8, 0, 3);
+        addSpike(37.2, CEIL_Y, 2, true);
 
-        // Upside-Down High-G Cube + Ceiling Bumper!
-        addPortal(42, 'cube');
-        addPortal(44, 'grav_up');
-        addSpike(49, CEIL_Y, 2, true);
-        addSpike(53.5, CEIL_Y, 3, true);
-        addBlock(58, 6.6, 4, 1.0, 'bumper'); addSpike(59.5, CEIL_Y, 3, true); addCoin(60.5, 3.4);
-        addPortal(64.5, 'grav_down');
+        // ACT 2 (b38.5–64, Upside-Down 1.25G Cube): Hydraulic Pistons + Passive-Safe Ceiling Bumper!
+        addPortal(38.5, 'cube');
+        addPortal(40.0, 'grav_up');
+        addSpike(43.2, CEIL_Y, 2, true);
+        addBlock(46.2, 5.2, 9, 0.9, 'normal', { bobAmp: 0.45, bobFreq: 0.45, bobPhase: 0 });
+        addSpike(47.2, CEIL_Y, 14, true);
+        addBlock(49.8, 5.3, 9, 0.9, 'normal', { bobAmp: 0.45, bobFreq: 0.45, bobPhase: Math.PI });
+        addBlock(54.2, 6.6, 4, 1.0, 'bumper'); addSpike(55.25, CEIL_Y, 2, true);
+        addCoin(55.4, 2.8);
+        addSpike(59.2, CEIL_Y, 2, true);
+        addPortal(61.0, 'grav_down');
+        addSpike(62.8, 0, 1);
 
-        // 1.25× HYPER Magnet Spider -> Wave Overdrive!
-        addPortal(68.5, 'spider');
-        addPortal(70.5, 'speed_fast');
-        addSpike(75.5, 0, 3);
-        addSpike(80, CEIL_Y, 3, true);
-        addSpike(84.5, 0, 3);
-        addPortal(88.5, 'speed_norm');
-        addPortal(90, 'wave');
-        addBlock(94.5, 0, 3, 2.3, 'pillar');
-        addBlock(99, 4.8, 3, 2.9, 'pillar'); addCoin(99.5, 2.4);
+        // ACT 3 (b64–104, Music Drop Locked!): 1.25× HYPER Phase-Tile Robot (Anti-Hold Beam!) + Chain-Smash -> 0.8× Wave Core!
+        addPortal(64.0, 'robot');
+        addPortal(65.5, 'speed_fast');
+        addBlock(68.2, 1.4, 13, 0.8, 'phase', { phaseGroup: 1, phasePeriod: 4 });
+        addSpike(69.2, 0, 44);
+        addBlock(72.2, 2.2, 13, 0.8, 'phase', { phaseGroup: 0, phasePeriod: 4 });
+        addOrb(76.2, 3.0, 'dash');
+        addBlock(78.0, 2.0, 2, 2.8, 'smash');
+        addBlock(79.6, 2.0, 2, 2.8, 'smash');
+        addBlock(81.2, 1.6, 10, 0.8);
+        addBlock(83.8, 4.0, 12, 1.0);
+        addSpike(85.2, 0, 1);
+        addPortal(87.2, 'speed_slow');
+        addPortal(88.5, 'wave');
+        addSpike(91.5, 0, 4); addSaw(93.0, 2.1, 0.85);
+        addSpike(95.0, CEIL_Y, 4, true);
+        addSaw(97.0, 3.8, 0.85, { bobAmp: 1.0, bobFreq: 0.48, bobPhase: 0 });
+        addCoin(97.8, 2.0);
+        addSpike(100.0, 0, 4); addSpike(100.8, CEIL_Y, 4, true);
 
-        // Final 1.25G Magnet Ball Victory Sprint!
-        addPortal(103.5, 'ball');
-        addSpike(108, 0, 3);
-        addSpike(112, CEIL_Y, 3, true);
-        addBlock(116, 0, 4, 1.0, 'bumper'); addSpike(117.5, 0, 3);
-        addOrb(122, 3.6, 'flip'); addSpike(122.8, 0, 4);
-        addSpike(127.5, CEIL_Y, 3, true);
-        addSpike(131, 0, 2);
+        // ACT 4 (b104–134, 1.0× 1.25G Magnet Spider Overdrive): Mid-Air Snap Orb + Final Magnet Core Smash!
+        addPortal(103.5, 'speed_norm');
+        addPortal(104.2, 'spider');
+        addSpike(106.8, 0, 3);
+        addBlock(109.5, 3.0, 14, 0.8);
+        addSpike(111.5, CEIL_Y, 3, true);
+        addSpike(113.8, 0, 10);
+        addOrb(113.5, 3.2, 'spider');
+        addSpike(118.2, CEIL_Y, 3, true);
+        addBlock(120.2, 2.5, 10, 0.8);
+        addOrb(123.5, 3.6, 'dash');
+        addBlock(125.4, 2.4, 2, 2.8, 'smash');
+        addSpike(128.8, CEIL_Y, 3, true);
+        addSpike(131.2, 0, 2);
       })
     }
   ];
@@ -1543,38 +1955,54 @@
   });
 
   function sanitizeStageObjects(objs, st) {
+    if (!objs.saws) objs.saws = [];
+    if (!objs.winds) objs.winds = [];
     objs.spikes = objs.spikes.filter(s => {
       for (const bl of objs.blocks) {
+        if (bl.bobAmp > 0 || bl.style === 'cloud' || bl.style === 'phase' || bl.style === 'smash') continue;
         const horizOverlap = s.x + 0.85 > bl.x && s.x + 0.15 < bl.x + bl.w;
-        const vertOverlap = !s.flip && s.y < bl.y + bl.h - 0.1 && s.y + 0.8 > bl.y;
+        const vertOverlap = s.flip
+          ? (s.y > bl.y + 0.1 && s.y - 0.8 < bl.y + bl.h)
+          : (s.y < bl.y + bl.h - 0.1 && s.y + 0.8 > bl.y);
         if (horizOverlap && vertOverlap) return false;
       }
       return true;
     });
     if (!objs.powerups) objs.powerups = [];
-    // Populate 5 fun Mystery ? Power-Up boxes per stage along safe reachable lanes!
-    if (st && objs.powerups.length === 0) {
+    // Populate up to 5 fun Mystery ? Power-Up boxes per stage along safe reachable lanes!
+    if (st && objs.powerups.length < 5) {
       const targetBeats = [
-        5.8,
+        4.5,
         Math.round(st.beats * 0.24),
         Math.round(st.beats * 0.45),
         Math.round(st.beats * 0.67),
         Math.round(st.beats * 0.85)
       ];
       const isSafeSpot = (wx, wy) => {
+        if (wy < 0.8 || wy > CEIL_Y - 0.9) return false;
         for (const bl of objs.blocks) {
-          if (wx + 0.8 > bl.x && wx - 0.8 < bl.x + bl.w && wy + 0.8 > bl.y && wy - 0.8 < bl.y + bl.h) return false;
+          const bMinY = bl.baseY - (bl.bobAmp || 0);
+          const bMaxY = bl.baseY + bl.h + (bl.bobAmp || 0);
+          if (wx + 0.85 > bl.x && wx - 0.85 < bl.x + bl.w && wy + 0.85 > bMinY && wy - 0.85 < bMaxY) return false;
         }
         for (const sp of objs.spikes) {
-          if (Math.abs(wx - (sp.x + 0.5)) < 1.3 && Math.abs(wy - (sp.flip ? sp.y - 0.5 : sp.y + 0.5)) < 1.2) return false;
+          if (Math.abs(wx - (sp.x + 0.5)) < 1.35 && Math.abs(wy - (sp.flip ? sp.y - 0.5 : sp.y + 0.5)) < 1.25) return false;
+        }
+        for (const sw of objs.saws) {
+          const sRangeX = sw.r + (sw.orbitR || 0) + 1.0;
+          const sRangeY = sw.r + (sw.bobAmp || 0) + (sw.orbitR || 0) + 0.95;
+          if (Math.abs(wx - sw.baseX) < sRangeX && Math.abs(wy - sw.baseY) < sRangeY) return false;
         }
         return true;
       };
+      const prefY = st.startGravDir === -1 ? [CEIL_Y - 1.3, 4.8, 3.2, 1.5] : [1.35, 3.2, 4.8, 2.2, 5.8];
       for (const b of targetBeats) {
+        if (objs.powerups.length >= 5) break;
         const baseX = b * TILES_PER_BEAT + 0.5;
+        if (objs.powerups.some(p => Math.abs(p.x - baseX) < 12)) continue;
         let placed = false;
-        for (const dx of [0, -2, 2, -4, 4]) {
-          for (const wy of [1.15, 2.4, 3.6, 5.2]) {
+        for (const dx of [0, -2, 2, -4, 4, -6, 6]) {
+          for (const wy of prefY) {
             if (isSafeSpot(baseX + dx, wy)) {
               objs.powerups.push({ x: baseX + dx, y: wy, kind: 'random', collected: false });
               placed = true;
@@ -1610,7 +2038,7 @@
   const TRACKS = {
     // 1. Sunny Bikini Bottom Ukulele & Steel-Drum Sea Shanty (C Major, bouncy island shuffle)
     route1: {
-      len: 64, voice: 'steel_drum', drumStyle: 'island', echoAmt: 0.14, leadGain: 0.27, dropStartBeat: 56.5, dropEndBeat: 82,
+      len: 64, voice: 'steel_drum', drumStyle: 'island', echoAmt: 0.14, leadGain: 0.27, dropStartBeat: 54.5, dropEndBeat: 82.5,
       chords: [[60,64,67],[65,69,72],[67,71,74],[60,64,67],[57,60,64],[65,69,72],[67,71,74],[60,64,67]],
       lead: [72,null,76,79,84,null,79,76,74,null,77,81,79,null,74,null,76,null,79,84,86,null,84,81,79,null,76,74,72,null,76,null,79,null,81,84,86,null,84,79,81,null,84,88,86,null,83,null,84,null,81,79,76,null,79,81,79,null,74,76,72,null,null,null],
       bass: [48,null,null,55,48,null,55,null,53,null,null,60,55,null,43,null,45,null,null,52,53,null,60,null,55,null,null,43,48,null,55,null,48,null,null,55,50,null,55,null,53,null,null,60,55,null,43,null,45,null,null,52,53,null,60,null,55,null,null,43,48,null,55,null],
@@ -1618,7 +2046,7 @@
     },
     // 2. Cozy Hamster Music-Box & Bouncy Polka Marimba (F Major, woody oom-pah bounce)
     hamster_wheel: {
-      len: 64, voice: 'marimba', drumStyle: 'polka', echoAmt: 0.12, leadGain: 0.30, dropStartBeat: 55.5, dropEndBeat: 82.5,
+      len: 64, voice: 'marimba', drumStyle: 'polka', echoAmt: 0.12, leadGain: 0.30, dropStartBeat: 52.0, dropEndBeat: 82.0,
       chords: [[65,69,72],[58,62,65],[60,64,67],[65,69,72],[62,65,69],[58,62,65],[60,64,67],[65,69,72]],
       lead: [77,null,81,84,86,null,84,81,79,null,82,84,81,null,77,null,74,null,77,81,82,null,81,79,77,null,79,81,79,null,76,null,84,null,86,89,86,null,84,81,82,null,84,86,84,null,81,null,79,null,81,82,84,null,81,77,79,null,76,79,77,null,null,null],
       bass: [53,null,60,null,53,null,60,null,46,null,53,null,48,null,55,null,50,null,57,null,46,null,53,null,48,null,55,null,53,null,48,null,53,null,60,null,50,null,57,null,46,null,53,null,48,null,55,null,46,null,53,null,53,null,60,null,48,null,55,null,53,null,48,53],
@@ -1626,7 +2054,7 @@
     },
     // 3. Shimmering Underwater Glass-Harp & Dreamy Crystal Bells (G Major, lush echo)
     axolotl_lagoon: {
-      len: 64, voice: 'crystal', drumStyle: 'chill', echoAmt: 0.36, leadGain: 0.25, dropStartBeat: 43, dropEndBeat: 71.5,
+      len: 64, voice: 'crystal', drumStyle: 'chill', echoAmt: 0.36, leadGain: 0.25, dropStartBeat: 28.5, dropEndBeat: 64.0,
       chords: [[67,71,74],[60,64,67],[62,66,69],[64,67,71],[60,64,67],[67,71,74],[62,66,69],[67,71,74]],
       lead: [79,null,83,86,91,null,86,83,81,null,84,88,86,null,83,null,76,null,79,83,84,null,83,81,79,null,78,79,81,null,null,null,86,null,88,91,90,null,86,83,84,null,86,88,86,null,83,null,81,null,83,84,83,null,79,76,78,null,81,78,79,null,null,null],
       bass: [43,null,50,null,43,null,47,null,48,null,52,null,50,null,43,null,40,null,47,null,48,null,52,null,43,null,47,null,50,null,54,null,43,null,50,null,47,null,50,null,48,null,52,null,43,null,50,null,45,null,48,null,40,null,47,null,50,null,54,null,43,null,50,null],
@@ -1634,7 +2062,7 @@
     },
     // 4. Heroic Pokémon Gym-Battle Synth-Rock (A Minor, stadium brass & driving rock bass)
     cerulean: {
-      len: 64, voice: 'gym_rock', drumStyle: 'rock', echoAmt: 0.16, leadGain: 0.23, dropStartBeat: 58, dropEndBeat: 90.5,
+      len: 64, voice: 'gym_rock', drumStyle: 'rock', echoAmt: 0.16, leadGain: 0.23, dropStartBeat: 54.0, dropEndBeat: 91.5,
       chords: [[57,60,64],[53,57,60],[55,59,62],[60,64,67],[57,60,64],[53,57,60],[55,59,62],[52,56,59]],
       lead: [69,null,72,76,79,null,76,72,77,null,76,72,74,null,71,null,72,null,76,81,84,null,81,79,76,null,74,72,71,null,76,null,81,null,81,79,76,null,79,81,84,null,81,76,79,null,74,null,77,null,76,74,72,null,76,79,81,null,79,76,76,null,null,null],
       bass: [45,45,null,45,45,null,52,45,41,41,null,41,43,null,43,47,48,48,null,48,48,null,55,48,40,40,null,40,43,null,47,50,45,45,null,45,52,null,45,48,41,41,null,41,43,null,50,43,45,45,48,45,41,41,48,41,43,43,50,43,40,null,47,52],
@@ -1642,7 +2070,7 @@
     },
     // 5. Breezy Country-Pop Whistle & Acoustic Guitar Bounce (D Major, sunny garden vibe)
     sunflower_run: {
-      len: 64, voice: 'whistle', drumStyle: 'bounce', echoAmt: 0.14, leadGain: 0.26, dropStartBeat: 55.5, dropEndBeat: 89,
+      len: 64, voice: 'whistle', drumStyle: 'bounce', echoAmt: 0.14, leadGain: 0.26, dropStartBeat: 56.0, dropEndBeat: 88.5,
       chords: [[62,66,69],[55,59,62],[57,61,64],[62,66,69],[59,62,66],[55,59,62],[57,61,64],[62,66,69]],
       lead: [74,null,78,81,86,null,81,78,79,null,83,86,81,null,78,null,76,null,79,81,83,null,81,79,78,null,76,74,76,null,78,null,86,null,86,85,81,null,83,86,88,null,86,83,81,null,78,null,79,null,81,83,86,null,81,78,76,null,79,76,74,null,null,null],
       bass: [50,null,50,57,50,null,57,50,43,null,43,50,50,null,54,50,45,null,45,52,43,null,47,50,50,null,54,57,45,null,52,57,50,null,50,57,47,null,50,54,43,null,43,50,50,null,57,50,43,null,47,50,50,null,54,57,45,null,52,45,50,null,50,57],
@@ -1650,7 +2078,7 @@
     },
     // 6. Deep Bioluminescent Liquid Drum-and-Bass & Sonar Plucks (E Minor, breakbeat DnB)
     coral_abyss: {
-      len: 64, voice: 'sonar', drumStyle: 'dnb', echoAmt: 0.34, leadGain: 0.25, dropStartBeat: 49.5, dropEndBeat: 88.5,
+      len: 64, voice: 'sonar', drumStyle: 'dnb', echoAmt: 0.34, leadGain: 0.25, dropStartBeat: 36.0, dropEndBeat: 68.5,
       chords: [[64,67,71],[60,64,67],[59,62,66],[64,67,71],[60,64,67],[57,60,64],[59,62,66],[64,67,71]],
       lead: [76,null,79,83,86,null,83,79,84,null,83,79,78,null,74,null,76,null,79,84,88,null,86,83,81,null,79,78,76,null,null,null,88,null,86,83,84,null,83,79,81,null,83,86,83,null,79,null,84,null,83,81,79,null,78,76,74,null,78,81,76,null,null,null],
       bass: [40,null,52,null,40,null,43,47,48,null,60,null,47,null,54,47,40,null,52,null,48,null,55,48,45,null,57,null,47,null,54,47,40,null,52,null,48,null,55,48,45,null,57,null,43,null,55,43,48,null,60,null,45,null,57,45,47,null,54,47,40,null,47,52],
@@ -1658,7 +2086,7 @@
     },
     // 7. Haunted Lavender Pipe-Organ & Creepy Music-Box (C Harmonic Minor, eerie cathedral echo)
     lavender_tower: {
-      len: 64, voice: 'organ', drumStyle: 'gothic', echoAmt: 0.38, leadGain: 0.24, dropStartBeat: 59.5, dropEndBeat: 93.5,
+      len: 64, voice: 'organ', drumStyle: 'gothic', echoAmt: 0.38, leadGain: 0.24, dropStartBeat: 66.0, dropEndBeat: 94.5,
       chords: [[60,63,67],[56,60,63],[53,56,60],[55,59,62],[60,63,67],[56,60,63],[55,59,62],[60,63,67]],
       lead: [72,null,75,79,80,null,79,75,74,null,77,79,75,null,72,null,72,null,75,79,84,null,83,79,80,null,79,77,74,null,71,null,84,null,83,79,80,null,79,75,77,null,79,80,79,null,74,null,75,null,77,79,80,null,79,77,75,null,74,71,72,null,null,null],
       bass: [48,null,null,48,56,null,48,55,50,null,null,50,48,null,51,55,48,null,null,48,47,null,55,47,44,null,null,44,43,null,50,55,48,null,55,48,44,null,51,44,41,null,48,41,43,null,50,43,48,null,51,48,44,null,51,44,43,null,50,43,48,null,43,48],
@@ -1666,7 +2094,7 @@
     },
     // 8. 80s Outrun Neon Synthwave (G Minor, detuned Juno supersaw & punchy gated snare)
     hamster_arcade: {
-      len: 64, voice: 'synthwave', drumStyle: 'outrun', echoAmt: 0.24, leadGain: 0.23, dropStartBeat: 58.5, dropEndBeat: 96.5,
+      len: 64, voice: 'synthwave', drumStyle: 'outrun', echoAmt: 0.24, leadGain: 0.23, dropStartBeat: 56.0, dropEndBeat: 96.0,
       chords: [[55,58,62],[60,63,67],[62,66,69],[55,58,62],[58,62,65],[63,67,70],[60,63,67],[62,66,69]],
       lead: [79,79,null,82,86,null,84,82,81,null,82,84,79,null,74,null,79,null,82,86,89,null,86,84,82,null,81,79,81,null,null,null,91,91,null,89,86,null,82,86,87,null,86,82,84,null,79,null,82,null,84,86,87,null,86,84,82,null,81,78,79,null,null,null],
       bass: [43,43,55,43,43,55,46,50,48,48,60,48,50,50,57,50,43,43,55,43,46,46,58,46,48,48,60,48,50,50,62,50,43,43,55,43,46,46,58,46,51,51,63,51,48,48,60,48,46,46,58,46,51,51,63,51,50,50,62,50,43,55,43,null],
@@ -1674,7 +2102,7 @@
     },
     // 9. Traditional Japanese Koto Plucks & Taiko Drums (B Hirajoshi/Yo Pentatonic!)
     sakura_shrine: {
-      len: 64, voice: 'koto', drumStyle: 'taiko', echoAmt: 0.28, leadGain: 0.28, dropStartBeat: 59, dropEndBeat: 101.5,
+      len: 64, voice: 'koto', drumStyle: 'taiko', echoAmt: 0.28, leadGain: 0.28, dropStartBeat: 50.0, dropEndBeat: 94.0,
       chords: [[59,64,66],[55,59,62],[57,62,64],[59,64,66],[55,59,62],[57,62,64],[54,59,61],[59,64,66]],
       lead: [83,null,86,88,90,null,88,86,83,null,78,81,83,null,78,null,76,null,78,83,86,null,83,81,78,null,76,74,78,null,null,null,90,null,88,86,83,null,86,88,90,null,95,93,90,null,86,null,83,null,86,88,86,null,83,78,81,null,78,76,78,null,null,null],
       bass: [47,null,54,47,47,null,54,null,43,null,50,43,45,null,52,null,47,null,54,47,45,null,52,null,43,null,50,43,50,null,54,null,47,null,54,47,50,null,57,null,43,null,50,43,45,null,52,null,43,null,50,43,47,null,54,null,45,null,52,null,47,null,54,59],
@@ -1682,7 +2110,7 @@
     },
     // 10. Final-Boss Symphonic Metal & Power-Chord Brass (D Harmonic Minor, double-kick fury)
     ember: {
-      len: 64, voice: 'boss_metal', drumStyle: 'metal', echoAmt: 0.20, leadGain: 0.24, dropStartBeat: 62, dropEndBeat: 113.5,
+      len: 64, voice: 'boss_metal', drumStyle: 'metal', echoAmt: 0.20, leadGain: 0.24, dropStartBeat: 62.0, dropEndBeat: 113.0,
       chords: [[50,57,62],[46,53,58],[45,52,57],[50,57,62],[46,53,58],[48,55,60],[45,52,57],[50,57,62]],
       lead: [74,null,74,77,81,null,80,77,79,null,77,74,76,null,73,null,74,null,77,81,86,null,85,81,82,null,81,77,79,null,null,null,86,86,null,82,81,null,77,81,84,null,82,79,81,null,76,null,77,null,79,81,82,null,81,79,77,null,76,73,74,null,null,null],
       bass: [38,38,50,38,38,50,38,50,46,46,58,46,45,45,57,45,38,38,50,38,38,50,41,45,46,46,58,46,48,48,55,48,38,38,50,38,41,41,53,41,43,43,55,43,45,45,57,45,46,46,58,46,43,43,55,43,45,45,52,45,38,50,38,null],
@@ -1690,7 +2118,7 @@
     },
     // 11. Dreamy Zero-G Space Celesta & Floating Cosmic Lo-Fi (Eb Major, lush 0.62G halftime vibe)
     moon_hamster: {
-      len: 64, voice: 'space', drumStyle: 'halftime', echoAmt: 0.42, leadGain: 0.27, dropStartBeat: 60, dropEndBeat: 86,
+      len: 64, voice: 'space', drumStyle: 'halftime', echoAmt: 0.42, leadGain: 0.27, dropStartBeat: 58.0, dropEndBeat: 86.0,
       chords: [[63,67,70,74],[56,60,63,67],[58,62,65,68],[63,67,70,74],[60,63,67,70],[56,60,63,67],[58,62,65,70],[63,67,70,74]],
       lead: [75,null,null,79,82,null,87,null,84,null,82,79,80,null,79,null,77,null,null,79,82,null,84,null,82,null,80,79,77,null,75,null,87,null,86,82,84,null,82,79,80,null,82,87,86,null,82,null,84,null,82,80,79,null,77,75,77,null,79,82,75,null,null,null],
       bass: [51,null,null,58,51,null,null,null,44,null,null,51,46,null,null,53,48,null,null,55,44,null,null,51,46,null,null,53,51,null,58,null,51,null,null,58,48,null,null,55,44,null,null,51,46,null,null,53,44,null,null,51,48,null,null,55,46,null,null,53,51,null,58,null],
@@ -1698,7 +2126,7 @@
     },
     // 12. Funky Carnival Pinball Electric Organ & Brass Stabs (Bb Major, upbeat pinball groove!)
     poke_pinball: {
-      len: 64, voice: 'pinball', drumStyle: 'funk', echoAmt: 0.12, leadGain: 0.25, dropStartBeat: 63, dropEndBeat: 91,
+      len: 64, voice: 'pinball', drumStyle: 'funk', echoAmt: 0.12, leadGain: 0.25, dropStartBeat: 60.5, dropEndBeat: 90.0,
       chords: [[58,62,65],[63,67,70],[65,69,72],[58,62,65],[60,63,67],[65,69,72],[58,62,65],[65,69,72]],
       lead: [70,null,74,77,82,null,79,77,74,null,77,79,82,null,86,null,84,null,82,79,77,null,79,82,84,null,82,77,79,null,74,null,86,null,86,84,82,null,79,82,84,null,86,89,86,null,82,null,79,null,82,84,86,null,84,82,79,null,77,74,70,null,null,null],
       bass: [46,null,50,53,58,null,53,50,51,null,55,58,53,null,57,60,48,null,51,55,53,null,57,60,46,null,50,53,53,null,58,53,46,null,50,53,55,null,58,62,51,null,55,58,53,null,57,60,51,null,55,58,46,null,50,53,53,null,57,60,46,null,53,46],
@@ -1706,7 +2134,7 @@
     },
     // 13. Hypnotic Underwater Bioluminescent Trance (F# Minor, swirling resonant synth + liquid bells)
     gravity_reef: {
-      len: 64, voice: 'trance', drumStyle: 'trance', echoAmt: 0.38, leadGain: 0.24, dropStartBeat: 53.5, dropEndBeat: 100.5,
+      len: 64, voice: 'trance', drumStyle: 'trance', echoAmt: 0.38, leadGain: 0.24, dropStartBeat: 68.0, dropEndBeat: 96.0,
       chords: [[54,57,61],[62,66,69],[61,65,68],[54,57,61],[59,62,66],[57,61,64],[61,65,68],[54,57,61]],
       lead: [78,null,81,85,88,null,85,81,83,null,81,78,76,null,73,null,78,null,81,85,90,null,88,85,83,null,81,80,78,null,null,null,90,null,88,85,86,null,85,81,83,null,85,88,85,null,80,null,81,null,83,85,86,null,85,83,81,null,80,76,78,null,null,null],
       bass: [42,42,54,42,42,54,45,49,50,50,62,50,49,49,56,49,42,42,54,42,47,47,59,47,45,45,57,45,49,49,56,49,42,42,54,42,50,50,62,50,47,47,59,47,49,49,56,49,50,50,62,50,45,45,57,45,49,49,56,49,42,null,49,54],
@@ -1714,7 +2142,7 @@
     },
     // 14. Bikini Bottom Electric Disco-Funk House (D Major, octave disco slap bass + cowbell + strings!)
     jellyfish_jam: {
-      len: 64, voice: 'disco', drumStyle: 'disco', echoAmt: 0.18, leadGain: 0.25, dropStartBeat: 48.5, dropEndBeat: 110.5,
+      len: 64, voice: 'disco', drumStyle: 'disco', echoAmt: 0.18, leadGain: 0.25, dropStartBeat: 62.0, dropEndBeat: 113.0,
       chords: [[62,66,69,73],[55,59,62,66],[57,61,64,67],[62,66,69,73],[59,62,66,69],[55,59,62,66],[57,61,64,69],[62,66,69,73]],
       lead: [74,74,null,78,81,null,83,81,79,null,78,74,76,null,78,null,74,null,78,81,86,null,83,81,79,null,81,83,81,null,78,null,86,86,null,83,81,null,78,81,83,null,86,88,86,null,81,null,79,null,81,83,86,null,83,81,78,null,76,78,74,null,null,null],
       bass: [50,62,50,62,50,62,54,57,43,55,43,55,45,57,45,57,50,62,50,62,47,59,47,59,43,55,43,55,45,57,45,57,50,62,50,62,47,59,47,59,43,55,43,55,45,57,45,57,43,55,43,55,50,62,50,62,45,57,45,57,50,62,50,null],
@@ -1722,7 +2150,7 @@
     },
     // 15. High-Voltage Magnet Lab Electro-Industrial Boss (E Minor, plasma FM lead + wobble bass!)
     magnet_lab: {
-      len: 64, voice: 'electro', drumStyle: 'industrial', echoAmt: 0.22, leadGain: 0.24, dropStartBeat: 68.5, dropEndBeat: 103.5,
+      len: 64, voice: 'electro', drumStyle: 'industrial', echoAmt: 0.22, leadGain: 0.24, dropStartBeat: 64.0, dropEndBeat: 104.0,
       chords: [[52,59,64],[48,55,60],[47,54,59],[52,59,64],[48,55,60],[50,57,62],[47,54,59],[52,59,64]],
       lead: [76,null,76,79,83,null,82,79,81,null,79,76,78,null,75,null,76,null,79,83,88,null,87,83,84,null,83,79,81,null,null,null,88,88,null,84,83,null,79,83,86,null,84,81,83,null,78,null,79,null,81,83,84,null,83,81,79,null,78,75,76,null,null,null],
       bass: [40,40,52,40,40,52,40,52,48,48,60,48,47,47,59,47,40,40,52,40,40,52,43,47,48,48,60,48,50,50,57,50,40,40,52,40,43,43,55,43,45,45,57,45,47,47,59,47,48,48,60,48,45,45,57,45,47,47,54,47,40,52,40,null],
@@ -2426,6 +2854,26 @@
       });
     }
 
+    sfxDash() {
+      const ctx = this.ensureCtx(); if (!ctx || this.muted || ctx.state !== 'running') return;
+      const t = ctx.currentTime + 0.001;
+      const osc = ctx.createOscillator(), g = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(320, t);
+      osc.frequency.exponentialRampToValueAtTime(1480, t + 0.16);
+      g.gain.setValueAtTime(0.24, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+      osc.connect(g); g.connect(this.master); osc.start(t); osc.stop(t + 0.21);
+      this._fmBell(t + 0.03, 1174.66, 0.18, 0.2, 2.0, 2.0);
+    }
+
+    sfxCrumble() {
+      const ctx = this.ensureCtx(); if (!ctx || this.muted || ctx.state !== 'running') return;
+      const t = ctx.currentTime + 0.001;
+      this._tone(t, 165, 'triangle', 0.09, 0.18, 700);
+      this._tone(t + 0.05, 110, 'sawtooth', 0.11, 0.14, 520);
+    }
+
     sfxCrash() {
       const ctx = this.ensureCtx(); if (!ctx || this.muted || ctx.state !== 'running') return;
       const t = ctx.currentTime + 0.001, osc = ctx.createOscillator(), g = ctx.createGain();
@@ -2540,6 +2988,7 @@
       onSurface: onFloor || onCeil,
       airJumpsLeft: 1,
       gliding: false,
+      dashTimer: 0,
       coyote: 0,
       robotBoost: 0,
       rot: 0,
@@ -3157,7 +3606,9 @@
     spiderBeams = [];
     clearPowerup();
     const startMode = st.startMode || 'cube';
-    player = createPlayer(0, 0, startMode, 1, 1.0);
+    const startGrav = st.startGravDir || 1;
+    const startY = st.startY != null ? st.startY : (startGrav === -1 ? CEIL_Y - 0.92 : 0);
+    player = createPlayer(0, startY, startMode, startGrav, 1.0);
     holdJump = false;
     jumpBufferTimer = 0;
     orbBufferTimer = 0;
@@ -3189,6 +3640,12 @@
       levelObjs.orbs.forEach(o => { if (o.x >= cp.x - 1) o.used = false; });
       levelObjs.pads.forEach(p => { if (p.x >= cp.x - 1) p.used = false; });
       levelObjs.portals.forEach(pt => { if (pt.x >= cp.x - 1) pt.used = false; });
+      levelObjs.blocks.forEach(bl => {
+        if (bl.x + bl.w >= cp.x - 2 && bl.style === 'crumble') {
+          bl.crumbleState = 0; bl.crumbleTimer = 0; bl.fallOffset = 0; bl.y = bl.baseY;
+        }
+        if (bl.x + bl.w >= cp.x - 2 && bl.style === 'smash') bl.smashed = false;
+      });
       if (levelObjs.powerups) levelObjs.powerups.forEach(pu => { if (pu.x >= cp.x - 1) pu.collected = false; });
       player = createPlayer(cp.x, cp.y, cp.mode, cp.gravDir || 1, cp.speedScale || 1.0);
       audio.startTrack(st, cp.x / TILES_PER_BEAT, currentSpeedMult(), player.speedScale || 1.0);
@@ -3197,7 +3654,9 @@
       resetLevelObjects();
       collectedCoins = [false, false, false];
       updateBadgeHud();
-      player = createPlayer(0, 0, st.startMode || 'cube', 1, 1.0);
+      const startGrav = st.startGravDir || 1;
+      const startY = st.startY != null ? st.startY : (startGrav === -1 ? CEIL_Y - 0.92 : 0);
+      player = createPlayer(0, startY, st.startMode || 'cube', startGrav, 1.0);
       audio.startTrack(st, 0, currentSpeedMult(), 1.0);
     }
     updateModeHud(player.mode);
@@ -3316,8 +3775,9 @@
     const px0 = player.x + 0.14, px1 = player.x + 0.86;
     let targetY = newDir === -1 ? (CEIL_Y - 0.92) : 0;
 
-    // Snap to any block surface along the vertical path!
+    // Snap to any solid block surface along the vertical path!
     for (const bl of levelObjs.blocks) {
+      if (bl.crumbleState === 2 || bl.smashed || !bl.phaseOn) continue;
       if (px1 <= bl.x || px0 >= bl.x + bl.w) continue;
       if (newDir === -1) {
         if (bl.y >= oldY + 0.5 && bl.y - 0.92 < targetY) targetY = bl.y - 0.92;
@@ -3328,6 +3788,7 @@
     }
 
     player.gravDir = newDir;
+    player.dashTimer = 0;
     player.y = Math.max(0, Math.min(CEIL_Y - 0.92, targetY));
     player.prevY = player.y;
     player.vy = 0;
@@ -3372,6 +3833,41 @@
     const targetBeat = audio.getCurrentBeat();
     const beatX = targetBeat * TILES_PER_BEAT;
     player.x = Math.abs(beatX - player.x) < 6 ? beatX : player.x + vx * dt;
+    const curBeat = player.x / TILES_PER_BEAT;
+
+    // Update beat-synced moving elevators, phase-toggle tiles, crumbling platforms, and patrolling/orbiting saws!
+    for (const bl of levelObjs.blocks) {
+      bl.prevY = bl.y;
+      if (bl.style === 'phase') {
+        bl.phaseOn = (Math.floor(curBeat / (bl.phasePeriod || 4)) % 2 === bl.phaseGroup);
+      }
+      if (bl.bobAmp > 0) {
+        bl.y = bl.baseY + Math.sin(curBeat * bl.bobFreq * Math.PI * 0.5 + bl.bobPhase) * bl.bobAmp;
+      } else if (bl.style === 'crumble') {
+        if (bl.crumbleState === 1) {
+          bl.crumbleTimer += dt;
+          if (bl.crumbleTimer >= 0.58) {
+            bl.crumbleState = 2;
+            audio.sfxCrumble();
+            spawnParticles(bl.x + bl.w * 0.5, bl.y + bl.h * 0.5, 10, [st.palette.blockFill, st.palette.blockTop, '#fff'], 4.2, 0.38, 0.14);
+          }
+        } else if (bl.crumbleState === 2) {
+          bl.fallOffset += 22 * dt;
+          bl.y = bl.baseY - bl.fallOffset;
+        }
+      }
+    }
+    if (levelObjs.saws) {
+      for (const sw of levelObjs.saws) {
+        if (sw.orbitR > 0) {
+          const ang = curBeat * sw.orbitSpeed * Math.PI * 0.5 + sw.orbitPhase;
+          sw.x = sw.baseX + Math.cos(ang) * sw.orbitR;
+          sw.y = sw.baseY + Math.sin(ang) * sw.orbitR;
+        } else if (sw.bobAmp > 0) {
+          sw.y = sw.baseY + Math.sin(curBeat * sw.bobFreq * Math.PI * 0.5 + sw.bobPhase) * sw.bobAmp;
+        }
+      }
+    }
 
     if (jumpBufferTimer > 0) jumpBufferTimer -= realDt;
     if (orbBufferTimer > 0) orbBufferTimer -= realDt;
@@ -3380,18 +3876,35 @@
 
     player.prevY = player.y;
 
-    // ---- Jump Orbs & Mid-Air Gravity Flip Orbs! ----
+    // ---- Jump Orbs, Mid-Air Gravity Flip Orbs, Spider Snap Orbs & Emerald Jet-Dash Rings! ----
     let orbTriggered = false;
-    if (orbBufferTimer > 0 && (player.mode === 'cube' || player.mode === 'robot' || player.mode === 'ball' || player.mode === 'spider' || player.mode === 'ufo')) {
+    if (orbBufferTimer > 0 || holdJump) {
       for (const o of levelObjs.orbs) {
         if (o.used) continue;
+        const isDashOrb = o.kind === 'dash';
         const isFlipOrb = o.kind === 'flip';
-        if (!isFlipOrb && player.mode !== 'cube' && player.mode !== 'robot' && player.mode !== 'ball') continue;
-        const rad = isFlipOrb ? 1.48 : 1.38;
+        const isSpiderOrb = o.kind === 'spider';
+        if (!isDashOrb && orbBufferTimer <= 0) continue;
+        if (!isDashOrb && !isFlipOrb && !isSpiderOrb && player.mode !== 'cube' && player.mode !== 'robot' && player.mode !== 'ball') continue;
+        if (isFlipOrb && player.mode !== 'cube' && player.mode !== 'robot' && player.mode !== 'ball' && player.mode !== 'spider' && player.mode !== 'ufo') continue;
+        const rad = isDashOrb ? 1.65 : (isSpiderOrb ? 1.55 : (isFlipOrb ? 1.48 : 1.42));
         const dx = (player.x + 0.5) - o.x, dy = (player.y + 0.5) - o.y;
         if (dx * dx + dy * dy <= rad * rad) {
           o.used = true; orbBufferTimer = 0; jumpBufferTimer = 0;
-          if (isFlipOrb) {
+          if (isDashOrb) {
+            player.dashTimer = 1.22;
+            player.vy = 0;
+            player.onGround = false; player.onSurface = false; player.coyote = 0; player.robotBoost = 0;
+            player.airJumpsLeft = 1;
+            player.scaleX = 1.34; player.scaleY = 0.72;
+            audio.sfxDash();
+            spawnParticles(o.x, o.y, 18, ['#10b981','#fef08a','#34d399','#fff'], 7.0, 0.42, 0.16);
+          } else if (isSpiderOrb) {
+            doSpiderTeleport();
+            updateModeHud(player.mode);
+            spawnParticles(o.x, o.y, 16, ['#ef4444','#fef08a','#fff'], 6.0, 0.36, 0.15);
+          } else if (isFlipOrb) {
+            player.dashTimer = 0;
             player.gravDir = -player.gravDir;
             player.vy = -player.gravDir * (player.mode === 'ball' ? 4.4 : 6.4) * gSqrt;
             player.onGround = false; player.onSurface = false; player.coyote = 0; player.robotBoost = 0;
@@ -3400,6 +3913,7 @@
             updateModeHud(player.mode);
             spawnParticles(o.x, o.y, 16, ['#22d3ee','#e879f9','#fff'], 6.2, 0.36, 0.15);
           } else {
+            player.dashTimer = 0;
             player.vy = ORB_VEL * jumpBoostMult * gSqrt * player.gravDir;
             player.onGround = false; player.onSurface = false; player.coyote = 0; player.robotBoost = 0;
             player.scaleX = 0.82; player.scaleY = 1.24;
@@ -3412,8 +3926,27 @@
       }
     }
 
-    // ---- 7-MODE + CUSTOM GRAVITY + POWER-UP PHYSICS ----
-    if (player.mode === 'cube') {
+    // ---- Wind / Geyser / Magnet Force Columns ----
+    let windForce = 0;
+    if (levelObjs.winds && levelObjs.winds.length) {
+      const pcx = player.x + 0.5, pcy = player.y + 0.45;
+      for (const w of levelObjs.winds) {
+        if (pcx >= w.x && pcx <= w.x + w.w && pcy >= w.y0 && pcy <= w.y1) {
+          windForce += w.force;
+        }
+      }
+    }
+
+    // ---- 7-MODE + JET-DASH + WIND + CUSTOM GRAVITY + POWER-UP PHYSICS ----
+    if (player.dashTimer > 0) {
+      player.dashTimer = Math.max(0, player.dashTimer - dt);
+      player.vy = 0;
+      player.onGround = false; player.onSurface = false;
+      player.rot += (0 - player.rot) * Math.min(1, dt * 24);
+      if (Math.random() < 0.7) {
+        spawnParticles(player.x + 0.15, player.y + 0.45, 1, ['#10b981','#fef08a','#34d399'], 3.2, 0.26, 0.13);
+      }
+    } else if (player.mode === 'cube') {
       if (player.onGround) { player.coyote = COYOTE_TIME; player.airJumpsLeft = 1; }
       else player.coyote = Math.max(0, player.coyote - dt);
 
@@ -3506,7 +4039,7 @@
       player.rot += (0 - player.rot) * Math.min(1, dt * 18);
 
     } else if (player.mode === 'fly') {
-      const accel = (holdJump ? FLY_UP_ACCEL : FLY_DOWN_ACCEL) * player.gravDir;
+      const accel = (holdJump ? FLY_UP_ACCEL : FLY_DOWN_ACCEL * gSqrt) * player.gravDir;
       player.vy = Math.max(-FLY_MAX_VY, Math.min(FLY_MAX_VY, player.vy + accel * dt));
       if (puId === 'glide' && !holdJump && player.vy * player.gravDir < -3.2) {
         if (player.gravDir === 1) player.vy = Math.max(-3.2, player.vy);
@@ -3612,6 +4145,17 @@
       player.rot = 0;
     }
 
+    // Apply Wind / Updraft Geyser / Magnet Downdraft forces cleanly!
+    if (windForce !== 0 && player.dashTimer <= 0 && player.mode !== 'wave' && player.mode !== 'spider') {
+      if (windForce > 0 && player.onGround && player.gravDir === 1) {
+        player.onGround = false; player.onSurface = false;
+      }
+      player.vy += windForce * dt;
+      if (windForce > 0) player.vy = Math.min(8.6 * gSqrt, player.vy);
+      else player.vy = Math.max(-12.5 * gSqrt, player.vy);
+      player.y = Math.max(0, Math.min(CEIL_Y - 0.92, player.y + (windForce * dt * dt * 0.5)));
+    }
+
     player.scaleX += (1 - player.scaleX) * Math.min(1, dt * 14);
     player.scaleY += (1 - player.scaleY) * Math.min(1, dt * 14);
 
@@ -3639,6 +4183,7 @@
         const meta = PORTAL_META[pt.mode] || MODE_META.cube;
         if (meta.kind === 'grav') {
           if (player.gravDir !== meta.gravDir) {
+            player.dashTimer = 0;
             player.gravDir = meta.gravDir;
             player.vy = -meta.gravDir * 5.2 * gSqrt;
             player.onGround = false; player.onSurface = false; player.coyote = 0; player.robotBoost = 0;
@@ -3657,6 +4202,7 @@
           updateModeHud(player.mode);
           spawnParticles(player.x + 0.5, player.y + 0.5, 18, [meta.color, meta.light, '#fff'], 7, 0.4, 0.15);
         } else if (player.mode !== pt.mode) {
+          player.dashTimer = 0;
           player.mode = pt.mode;
           player.gravDir = 1;
           player.robotBoost = 0;
@@ -3671,7 +4217,7 @@
       }
     }
 
-    // ---- Floor/Ceiling Bounce Pads & Gravity-Flip Pads ----
+    // ---- Floor/Ceiling Bounce Pads, Super Sky-Trampolines & Gravity-Flip Pads ----
     for (const pd of levelObjs.pads) {
       if (pd.used) continue;
       const padY0 = pd.flip ? pd.y - pd.h - 0.28 : pd.y - 0.05;
@@ -3679,6 +4225,7 @@
       if (player.x + 0.88 > pd.x && player.x + 0.12 < pd.x + pd.w &&
           player.y + 0.9 >= padY0 && player.y <= padY1) {
         pd.used = true;
+        player.dashTimer = 0;
         player.onGround = false; player.onSurface = false; player.coyote = 0; player.robotBoost = 0;
         if (pd.kind === 'flip') {
           player.gravDir = pd.flip ? 1 : -1;
@@ -3689,33 +4236,56 @@
           spawnParticles(pd.x + 0.5, pd.flip ? pd.y - 0.2 : pd.y + 0.25, 18, ['#22d3ee','#fef08a','#fff'], 6.5, 0.4, 0.15);
         } else {
           const dir = pd.flip ? -1 : 1;
-          player.vy = dir * PAD_VEL * (pd.flip ? 0.86 : 1.0) * gSqrt;
-          player.scaleX = 0.75; player.scaleY = 1.32;
+          const mult = pd.kind === 'super' ? 1.10 : (pd.flip ? 0.86 : 1.0);
+          player.vy = dir * PAD_VEL * mult * gSqrt;
+          player.scaleX = 0.72; player.scaleY = 1.38;
           audio.sfxPad();
-          spawnParticles(pd.x + 0.5, pd.flip ? pd.y - 0.2 : pd.y + 0.25, 16, ['#f472b6','#fef08a','#fff'], 6.5, 0.4, 0.14);
+          spawnParticles(pd.x + 0.5, pd.flip ? pd.y - 0.2 : pd.y + 0.25, pd.kind === 'super' ? 22 : 16, pd.kind === 'super' ? ['#10b981','#fef08a','#34d399','#fff'] : ['#f472b6','#fef08a','#fff'], 7.0, 0.42, 0.15);
         }
       }
     }
 
-    // ---- Solid Blocks & Bouncy Pinball Bumper Blocks Collision ----
+    // ---- Solid, Moving, Crumbling & Pinball Bumper Blocks Collision ----
     const px0 = player.x + 0.12, px1 = player.x + 0.88;
     const py0 = player.y, py1 = player.y + 0.88;
     const isAerialGlide = (player.mode === 'fly' || player.mode === 'ufo' || player.mode === 'wave' || player.mode === 'ball' || player.mode === 'spider' || player.gravDir === -1);
 
     for (const bl of levelObjs.blocks) {
+      if (bl.crumbleState === 2 || bl.smashed || !bl.phaseOn) continue;
       if (px1 <= bl.x || px0 >= bl.x + bl.w) continue;
       const top = bl.y + bl.h, bot = bl.y;
+      const prevTop = bl.prevY + bl.h, prevBot = bl.prevY;
+      const blDy = bl.y - bl.prevY;
 
-      // Landing on top of block
-      if (player.vy <= 0 && player.prevY >= top - 0.36 && py0 <= top && py0 >= bot) {
+      // Dash-Smash Barrier: SHATTERS into sparks when hit during Jet-Dash (with chain-smash momentum)!
+      if (bl.style === 'smash' && player.dashTimer > 0 && py1 > bot && py0 < top) {
+        bl.smashed = true;
+        player.dashTimer = Math.max(player.dashTimer, 0.72);
+        shakeMag = Math.max(shakeMag, 7);
+        audio.sfxDash();
+        spawnParticles(bl.x + bl.w * 0.5, bot + bl.h * 0.5, 24, ['#34d399','#fef08a','#f472b6','#38bdf8','#fff'], 8.2, 0.52, 0.18);
+        continue;
+      }
+
+      const bumperVel = (player.mode === 'ball' ? 25.0 : 23.2) * gSqrt;
+
+      // Landing / riding on top of block (supports rising elevators & one-way cloud decks!)
+      if (player.vy <= Math.max(0, blDy / Math.max(dt, 0.004) + 2.0) && player.prevY >= prevTop - 0.46 && py0 <= top + Math.max(0.02, Math.abs(blDy) + 0.06) && py0 >= bot) {
+        if (bl.style === 'cloud' && player.gravDir === -1) continue;
         if (bl.style === 'bumper') {
+          player.dashTimer = 0;
           player.y = top;
-          player.vy = 16.5 * gSqrt;
+          player.vy = bumperVel;
           player.onGround = false; player.onSurface = false; player.coyote = 0; player.airJumpsLeft = 1;
           player.scaleX = 0.78; player.scaleY = 1.28;
           audio.sfxPad();
           spawnParticles(player.x + 0.5, top + 0.1, 14, ['#f472b6','#facc15','#38bdf8','#fff'], 6.0, 0.35, 0.14);
           continue;
+        }
+        if (bl.style === 'crumble' && bl.crumbleState === 0) {
+          bl.crumbleState = 1;
+          bl.crumbleTimer = 0;
+          spawnParticles(player.x + 0.5, top, 6, ['#fde047','#f97316','#fff'], 2.5, 0.28, 0.1);
         }
         if ((player.mode === 'cube' || player.mode === 'robot') && !player.onGround && player.vy < -6) {
           player.scaleX = 1.2; player.scaleY = 0.82;
@@ -3726,22 +4296,51 @@
       }
 
       // Riding / bouncing underside of block
-      if (isAerialGlide && player.vy >= 0 && player.prevY + 0.88 <= bot + 0.36 && py1 >= bot && py0 < bot) {
+      if ((isAerialGlide || bl.style === 'cloud') && player.vy >= Math.min(0, blDy / Math.max(dt, 0.004) - 2.0) && player.prevY + 0.88 <= prevBot + 0.46 && py1 >= bot - Math.max(0.02, Math.abs(blDy) + 0.06) && py0 < bot) {
+        if (bl.style === 'cloud') {
+          // One-way cloud deck: pass smoothly UP through from underneath when normal gravity; land on underside only when upside-down!
+          if (player.gravDir === -1) {
+            player.y = bot - 0.9; player.vy = 0;
+            player.onGround = true; player.onSurface = true; player.airJumpsLeft = 1;
+          }
+          continue;
+        }
         if (bl.style === 'bumper') {
+          player.dashTimer = 0;
           player.y = bot - 0.9;
-          player.vy = -16.5 * gSqrt;
+          player.vy = -bumperVel;
           player.onGround = false; player.onSurface = false; player.coyote = 0; player.airJumpsLeft = 1;
           player.scaleX = 0.78; player.scaleY = 1.28;
           audio.sfxPad();
           spawnParticles(player.x + 0.5, bot - 0.1, 14, ['#f472b6','#facc15','#38bdf8','#fff'], 6.0, 0.35, 0.14);
           continue;
         }
+        if (bl.style === 'crumble' && bl.crumbleState === 0) {
+          bl.crumbleState = 1;
+          bl.crumbleTimer = 0;
+        }
         player.y = bot - 0.9; player.vy = 0;
         if (player.gravDir === -1) { player.onGround = true; player.onSurface = true; player.airJumpsLeft = 1; }
         continue;
       }
 
-      if (py1 > bot + 0.08 && py0 < top - 0.18) {
+      // One-Way Cloud Decks NEVER kill from the side or below!
+      if (bl.style === 'cloud') continue;
+
+      // Side-Safe Elastic Pinball Bumpers launch you joyously instead of killing you!
+      if (bl.style === 'bumper' && py1 > bot + 0.05 && py0 < top - 0.05) {
+        player.dashTimer = 0;
+        const dir = (top >= CEIL_Y - 0.3) ? -1 : (bot <= 0.3 ? 1 : (player.gravDir === -1 ? -1 : 1));
+        player.y = dir === 1 ? Math.max(player.y, top) : Math.min(player.y, bot - 0.9);
+        player.vy = dir * bumperVel;
+        player.onGround = false; player.onSurface = false; player.coyote = 0; player.airJumpsLeft = 1;
+        player.scaleX = 0.76; player.scaleY = 1.3;
+        audio.sfxPad();
+        spawnParticles(player.x + 0.5, dir === 1 ? top + 0.1 : bot - 0.1, 16, ['#f472b6','#facc15','#38bdf8','#fff'], 6.5, 0.36, 0.15);
+        continue;
+      }
+
+      if (py1 > bot + 0.10 && py0 < top - 0.18) {
         triggerCrash();
         return;
       }
@@ -3756,6 +4355,20 @@
       if (px1 > sx0 && px0 < sx1 && py1 > sy0 && py0 < sy1) {
         triggerCrash();
         return;
+      }
+    }
+
+    // ---- Spinning Sawblades & Patrol Gears (Forgiving Circular Inner Core!) ----
+    if (levelObjs.saws) {
+      const pcx = player.x + 0.5, pcy = player.y + 0.45;
+      for (const sw of levelObjs.saws) {
+        if (Math.abs(sw.x - pcx) > sw.r + 1.1) continue;
+        const dx = pcx - sw.x, dy = pcy - sw.y;
+        const hitR = sw.r * 0.65 + 0.28;
+        if (dx * dx + dy * dy < hitR * hitR) {
+          triggerCrash();
+          return;
+        }
       }
     }
 
@@ -4080,6 +4693,149 @@
 
   function drawStageBlock(st, bl, bx, by, bw, bh, nowSec) {
     const p = st.palette, b = st.biome;
+    if (bl.smashed) return;
+    if (bl.crumbleState === 2 && bl.y + bl.h < -3) return;
+
+    // One-Way Cloud / Sky-Deck Platform (pass smoothly UP through from below, or DOWN through when upside-down!)
+    if (bl.style === 'cloud') {
+      ctx.save();
+      const ch = Math.min(bh, tileSize * 0.58);
+      const isInv = (player && player.gravDir === -1);
+      const cyTop = isInv ? (by + bh - ch) : by;
+      const cg = ctx.createLinearGradient(bx, cyTop, bx, cyTop + ch);
+      if (isInv) {
+        cg.addColorStop(0, 'rgba(255,255,255,0.28)');
+        cg.addColorStop(0.55, p.blockTop || '#bae6fd');
+        cg.addColorStop(1, '#ffffff');
+      } else {
+        cg.addColorStop(0, '#ffffff');
+        cg.addColorStop(0.45, p.blockTop || '#bae6fd');
+        cg.addColorStop(1, 'rgba(255,255,255,0.28)');
+      }
+      ctx.fillStyle = cg;
+      roundRectPath(ctx, bx, cyTop, bw, ch, 10); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5;
+      roundRectPath(ctx, bx, cyTop, bw, ch, 10); ctx.stroke();
+      // Subtle pass-through chevrons pointing in the pass-through direction!
+      ctx.strokeStyle = 'rgba(255,255,255,0.82)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+      const step = tileSize * 1.4;
+      for (let cx = bx + step * 0.5; cx < bx + bw - 8; cx += step) {
+        const cy = cyTop + ch * 0.52;
+        const dy = isInv ? -3 : 3;
+        ctx.beginPath(); ctx.moveTo(cx - 5, cy + dy); ctx.lineTo(cx, cy - dy); ctx.lineTo(cx + 5, cy + dy); ctx.stroke();
+      }
+      ctx.restore();
+      return;
+    }
+
+    // Dash-Smash Barrier / Boss Gate (SHATTERS when blasted through during Jet-Dash!)
+    if (bl.style === 'smash') {
+      const pulse = 0.72 + Math.sin(nowSec * 14 + bl.x) * 0.25;
+      ctx.save();
+      const sg = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+      sg.addColorStop(0, '#059669'); sg.addColorStop(0.5, '#10b981'); sg.addColorStop(1, '#065f46');
+      ctx.fillStyle = sg;
+      roundRectPath(ctx, bx, by, bw, bh, 8); ctx.fill();
+      // Glowing fracture lattice + bold >> SMASH chevrons
+      ctx.strokeStyle = `rgba(254, 240, 138, ${pulse})`; ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(bx + bw * 0.2, by + 4); ctx.lineTo(bx + bw * 0.75, by + bh * 0.45); ctx.lineTo(bx + bw * 0.3, by + bh - 4);
+      ctx.stroke();
+      const cx = bx + bw * 0.5, cy = by + bh * 0.5;
+      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+      [-7, 4].forEach(off => {
+        ctx.beginPath(); ctx.moveTo(cx + off - 6, cy - 9); ctx.lineTo(cx + off + 4, cy); ctx.lineTo(cx + off - 6, cy + 9); ctx.stroke();
+      });
+      ctx.strokeStyle = '#34d399'; ctx.lineWidth = 3;
+      roundRectPath(ctx, bx, by, bw, bh, 8); ctx.stroke();
+      ctx.restore();
+      return;
+    }
+
+    // Beat-Toggle Phase Platform (Solid on its rhythm bar, translucent dashed ghost when OFF, with 0.75b warning pulse!)
+    if (bl.style === 'phase') {
+      const col = bl.phaseGroup === 0 ? '#38bdf8' : '#f472b6';
+      const pPer = bl.phasePeriod || 4;
+      const curB = player ? (player.x / TILES_PER_BEAT) : 0;
+      const frac = ((curB % pPer) + pPer) % pPer;
+      const rem = pPer - frac;
+      const warn = rem < 0.75;
+      const warnPulse = warn ? (0.45 + 0.55 * Math.abs(Math.sin(nowSec * 28))) : 1.0;
+      ctx.save();
+      if (!bl.phaseOn) {
+        ctx.globalAlpha = warn ? 0.42 * warnPulse : 0.24;
+        ctx.fillStyle = col;
+        roundRectPath(ctx, bx, by, bw, bh, 8); ctx.fill();
+        ctx.globalAlpha = warn ? 0.95 : 0.72;
+        ctx.strokeStyle = warn ? '#fef08a' : col; ctx.lineWidth = warn ? 3 : 2.5; ctx.setLineDash([7, 5]);
+        roundRectPath(ctx, bx, by, bw, bh, 8); ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        ctx.globalAlpha = warn ? (0.65 + 0.35 * warnPulse) : 1.0;
+        const pg = ctx.createLinearGradient(bx, by, bx, by + bh);
+        pg.addColorStop(0, '#ffffff'); pg.addColorStop(0.32, col); pg.addColorStop(1, '#1e1b4b');
+        ctx.fillStyle = pg;
+        roundRectPath(ctx, bx, by, bw, bh, 8); ctx.fill();
+        // Rhythmic beat-bar countdown strip across top edge!
+        const barW = Math.max(0, (bw - 8) * (rem / pPer));
+        ctx.fillStyle = warn ? '#fef08a' : 'rgba(255,255,255,0.85)';
+        ctx.fillRect(bx + 4, by + 3, barW, 4);
+        ctx.strokeStyle = warn ? '#ffffff' : '#fef08a'; ctx.lineWidth = warn ? 3.5 : 3;
+        roundRectPath(ctx, bx, by, bw, bh, 8); ctx.stroke();
+      }
+      ctx.restore();
+      return;
+    }
+
+    // Moving Elevator Track Rails & Glowing Arrows!
+    if (bl.bobAmp > 0) {
+      const topRailY = worldToScreenY(bl.baseY + bl.bobAmp + bl.h);
+      const botRailY = worldToScreenY(bl.baseY - bl.bobAmp);
+      const cx = bx + bw * 0.5;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([7, 7]);
+      ctx.beginPath(); ctx.moveTo(cx, topRailY); ctx.lineTo(cx, botRailY); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(cx, topRailY, 4, 0, Math.PI * 2); ctx.arc(cx, botRailY, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // Crumbling / Falling Platform (shakes & cracks dramatically when stepped on!)
+    if (bl.style === 'crumble') {
+      const jitterX = bl.crumbleState === 1 ? (Math.sin(nowSec * 90) * 3.5) : 0;
+      const jitterY = bl.crumbleState === 1 ? (Math.cos(nowSec * 82) * 2.0) : 0;
+      const x = bx + jitterX, y = by + jitterY;
+      ctx.save();
+      if (bl.crumbleState === 2) ctx.globalAlpha = Math.max(0.15, 1 - bl.fallOffset * 0.14);
+      const cg = ctx.createLinearGradient(x, y, x, y + bh);
+      cg.addColorStop(0, bl.crumbleState >= 1 ? '#fb923c' : '#d97706');
+      cg.addColorStop(1, bl.crumbleState >= 1 ? '#991b1b' : '#78350f');
+      ctx.fillStyle = cg;
+      roundRectPath(ctx, x, y, bw, bh, 7); ctx.fill();
+      // Top warning caution trim
+      ctx.fillStyle = bl.crumbleState >= 1 ? '#fef08a' : '#fde68a';
+      ctx.fillRect(x + 3, y + 2, bw - 6, Math.min(7, bh * 0.25));
+      // Jagged fracture cracks across the block
+      ctx.strokeStyle = bl.crumbleState >= 1 ? '#fef08a' : '#451a03';
+      ctx.lineWidth = bl.crumbleState >= 1 ? 2.6 : 2.0;
+      const cracks = Math.max(2, Math.floor(bl.w * 0.65));
+      for (let i = 0; i < cracks; i++) {
+        const cx = x + ((i + 0.5) / cracks) * bw;
+        ctx.beginPath();
+        ctx.moveTo(cx - 5, y + 4);
+        ctx.lineTo(cx + 4, y + bh * 0.48);
+        ctx.lineTo(cx - 3, y + bh - 3);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = bl.crumbleState >= 1 ? '#fef08a' : '#1c1917';
+      ctx.lineWidth = 3;
+      roundRectPath(ctx, x, y, bw, bh, 7); ctx.stroke();
+      ctx.restore();
+      return;
+    }
 
     // Special Glowing Neon Pinball Bumper Block (works in any stage!)
     if (bl.style === 'bumper') {
@@ -4758,6 +5514,65 @@
     } else if (fx === 'disco_strobe' && beatBump > 0.6) {
       ctx.fillStyle = `rgba(244, 114, 182, ${(beatBump - 0.6) * 0.22})`;
       ctx.fillRect(0, 0, viewW, groundYpx);
+    } else if (fx === 'bubbles') {
+      ctx.strokeStyle = 'rgba(255,255,255,0.52)'; ctx.lineWidth = 2;
+      for (let i = 0; i < 10; i++) {
+        const bx = ((i * 157 - camX * 12 + Math.sin(nowSec * 2 + i) * 18) % (viewW + 40) + (viewW + 40)) % (viewW + 40) - 20;
+        const by = groundYpx - (((nowSec * (44 + (i % 3) * 14) + i * 73) % Math.max(80, groundYpx)));
+        const r = 6 + (i % 4) * 3.5;
+        ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.stroke();
+      }
+    } else if (fx === 'confetti') {
+      const cols = ['#facc15', '#fb923c', '#f472b6', '#4ade80', '#38bdf8'];
+      for (let i = 0; i < 14; i++) {
+        const cx = ((i * 139 - nowSec * 42) % (viewW + 40) + (viewW + 40)) % (viewW + 40) - 20;
+        const cy = ((nowSec * 52 + i * 67) % Math.max(80, groundYpx));
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(nowSec * 3.5 + i);
+        ctx.fillStyle = cols[i % cols.length]; ctx.fillRect(-5, -3, 10, 6); ctx.restore();
+      }
+    } else if (fx === 'caustics') {
+      ctx.fillStyle = `rgba(165, 243, 252, ${0.10 + beatBump * 0.08})`;
+      for (let i = 0; i < 5; i++) {
+        const sx = ((i * 290 - camX * 14 + Math.sin(nowSec + i) * 32) % (viewW + 180) + (viewW + 180)) % (viewW + 180) - 90;
+        ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx + 68, 0); ctx.lineTo(sx - 28, groundYpx); ctx.lineTo(sx - 84, groundYpx); ctx.closePath(); ctx.fill();
+      }
+    } else if (fx === 'pollen') {
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.72)';
+      for (let i = 0; i < 12; i++) {
+        const px = ((i * 163 - nowSec * 55) % (viewW + 40) + (viewW + 40)) % (viewW + 40) - 20;
+        const py = ((i * 79 + Math.sin(nowSec * 2.5 + i) * 28) % Math.max(80, groundYpx - 20)) + 10;
+        ctx.beginPath(); ctx.arc(px, py, 3 + (i % 3), 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (fx === 'glow_spores') {
+      for (let i = 0; i < 10; i++) {
+        const sx = ((i * 191 - camX * 16) % (viewW + 40) + (viewW + 40)) % (viewW + 40) - 20;
+        const sy = groundYpx - (((nowSec * 26 + i * 83) % Math.max(80, groundYpx)));
+        const r = 6 + Math.sin(nowSec * 4 + i) * 3;
+        const g = ctx.createRadialGradient(sx, sy, 1, sx, sy, r * 2);
+        g.addColorStop(0, i % 2 ? 'rgba(34,211,238,0.75)' : 'rgba(244,114,182,0.75)'); g.addColorStop(1, 'rgba(34,211,238,0)');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, r * 2, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (fx === 'petal_wind') {
+      ctx.fillStyle = 'rgba(255, 228, 230, 0.85)';
+      for (let i = 0; i < 12; i++) {
+        const px = ((i * 149 - nowSec * 140) % (viewW + 40) + (viewW + 40)) % (viewW + 40) - 20;
+        const py = ((i * 71 + nowSec * 44 + Math.sin(nowSec * 3 + i) * 24) % Math.max(80, groundYpx));
+        ctx.beginPath(); ctx.ellipse(px, py, 6.5, 3.2, nowSec * 3 + i, 0, Math.PI * 2); ctx.fill();
+      }
+    } else if (fx === 'arcade_flash') {
+      ctx.strokeStyle = `rgba(250, 204, 21, ${0.14 + beatBump * 0.22})`; ctx.lineWidth = 3;
+      for (let i = 0; i < 4; i++) {
+        const cx = ((i * 340 - camX * 18) % (viewW + 160) + (viewW + 160)) % (viewW + 160) - 80;
+        const cy = groundYpx * (0.28 + (i % 2) * 0.34);
+        ctx.beginPath(); ctx.arc(cx, cy, 26 + beatBump * 18, 0, Math.PI * 2); ctx.stroke();
+      }
+    } else if (fx === 'vortex_pulse') {
+      ctx.strokeStyle = `rgba(94, 234, 212, ${0.16 + beatBump * 0.18})`; ctx.lineWidth = 2.5;
+      for (let i = 0; i < 3; i++) {
+        const vx = viewW * (0.22 + i * 0.28), vy = groundYpx * 0.45;
+        const vr = 32 + ((nowSec * 48 + i * 28) % 64);
+        ctx.beginPath(); ctx.arc(vx, vy, vr, 0, Math.PI * 2); ctx.stroke();
+      }
     }
     ctx.restore();
 
@@ -4790,10 +5605,62 @@
       ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3; ctx.strokeRect(fx, groundYpx - gateH, pw, gateH);
     }
 
+    // Wind / Bubble Geyser / Magnet Current Columns!
+    if (levelObjs.winds && levelObjs.winds.length) {
+      for (const w of levelObjs.winds) {
+        if (w.x + w.w < minX || w.x > maxX) continue;
+        const wx = worldToScreenX(w.x, camX);
+        const ww = w.w * tileSize;
+        const wyTop = worldToScreenY(w.y1);
+        const wyBot = worldToScreenY(w.y0);
+        const wh = Math.max(8, wyBot - wyTop);
+        const up = w.force > 0;
+        const colMain = up ? '56, 189, 248' : '244, 63, 94';
+        const colHi = up ? '#bae6fd' : '#fecdd3';
+        ctx.save();
+        const wg = ctx.createLinearGradient(wx, wyBot, wx, wyTop);
+        wg.addColorStop(0, `rgba(${colMain}, ${up ? 0.34 : 0.10})`);
+        wg.addColorStop(0.5, `rgba(${colMain}, 0.20)`);
+        wg.addColorStop(1, `rgba(${colMain}, ${up ? 0.08 : 0.34})`);
+        ctx.fillStyle = wg;
+        ctx.fillRect(wx, wyTop, ww, wh);
+        // Animated directional wind chevrons & rising/falling streaks
+        ctx.strokeStyle = colHi;
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.globalAlpha = 0.65;
+        const cols = Math.max(2, Math.floor(w.w * 0.55));
+        for (let c = 0; c < cols; c++) {
+          const cx = wx + ((c + 0.5) / cols) * ww;
+          for (let k = 0; k < 4; k++) {
+            const prog = ((nowSec * 1.9 + k * 0.25 + c * 0.17) % 1);
+            const cy = up ? (wyBot - prog * wh) : (wyTop + prog * wh);
+            const dir = up ? -1 : 1;
+            ctx.beginPath();
+            ctx.moveTo(cx - 7, cy - dir * 5);
+            ctx.lineTo(cx, cy + dir * 4);
+            ctx.lineTo(cx + 7, cy - dir * 5);
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+    }
+
     // Custom Stage Blocks
     for (const bl of levelObjs.blocks) {
       if (bl.x + bl.w < minX || bl.x > maxX) continue;
       drawStageBlock(st, bl, worldToScreenX(bl.x, camX), worldToScreenY(bl.y + bl.h), bl.w * tileSize, bl.h * tileSize, nowSec);
+      if (bl.bobAmp > 0) {
+        const cx = worldToScreenX(bl.x + bl.w * 0.5, camX);
+        const cy = worldToScreenY(bl.y + bl.h * 0.5);
+        ctx.save();
+        ctx.fillStyle = '#fef08a';
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(cx, cy - 9); ctx.lineTo(cx - 6, cy - 2); ctx.lineTo(cx + 6, cy - 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx, cy + 9); ctx.lineTo(cx - 6, cy + 2); ctx.lineTo(cx + 6, cy + 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
     }
 
     // Custom Stage Spikes / Hazards
@@ -4802,36 +5669,136 @@
       drawStageSpike(st, sp, worldToScreenX(sp.x, camX), worldToScreenY(sp.y), nowSec);
     }
 
-    // Floor/Ceiling Bounce Pads & Cyan Gravity-Flip Pads!
+    // Biome-Themed Spinning Sawblades, Gears, Shurikens & Patrol Spinners!
+    if (levelObjs.saws && levelObjs.saws.length) {
+      for (const sw of levelObjs.saws) {
+        const span = sw.r + (sw.orbitR || 0) + 1.2;
+        if (sw.baseX + span < minX || sw.baseX - span > maxX) continue;
+        const sx = worldToScreenX(sw.x, camX), sy = worldToScreenY(sw.y);
+        const sr = sw.r * tileSize;
+        if (sw.orbitR > 0) {
+          const ox = worldToScreenX(sw.baseX, camX), oy = worldToScreenY(sw.baseY);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 2.6; ctx.setLineDash([6, 6]);
+          ctx.beginPath(); ctx.arc(ox, oy, sw.orbitR * tileSize, 0, Math.PI * 2); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(ox, oy, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        } else if (sw.bobAmp > 0) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 3; ctx.setLineDash([5, 5]);
+          ctx.beginPath();
+          ctx.moveTo(sx, worldToScreenY(sw.baseY + sw.bobAmp));
+          ctx.lineTo(sx, worldToScreenY(sw.baseY - sw.bobAmp));
+          ctx.stroke(); ctx.setLineDash([]);
+          ctx.restore();
+        }
+        ctx.save();
+        ctx.translate(sx, sy);
+        ctx.rotate(nowSec * (sw.r > 1.0 ? 3.8 : 5.4) * (sw.baseX % 2 > 1 ? 1 : -1));
+        const b = st.biome;
+        const teeth = b === 'sakura_shrine' ? 4 : (b === 'moon_space' ? 7 : 10);
+        const outerCol = b === 'hamster_wheel' ? '#f59e0b'
+          : (b === 'electric' ? '#facc15'
+          : (b === 'sakura_shrine' ? '#fff1f2'
+          : (b === 'moon_space' ? '#94a3b8'
+          : (b === 'ghost_tower' ? '#2dd4bf'
+          : (b === 'jellyfish_jam' || b === 'meadow' ? '#f472b6'
+          : (b === 'magnet_lab' ? '#ef4444' : st.palette.spikeFill))))));
+        const innerCol = b === 'magnet_lab' ? '#38bdf8' : (b === 'sakura_shrine' ? '#e11d48' : '#0f172a');
+        // Outer glow
+        const sg = ctx.createRadialGradient(0, 0, sr * 0.25, 0, 0, sr * 1.18);
+        sg.addColorStop(0, outerCol + '88'); sg.addColorStop(1, outerCol + '00');
+        ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(0, 0, sr * 1.18, 0, Math.PI * 2); ctx.fill();
+        // Sawtooth silhouette
+        ctx.beginPath();
+        for (let t = 0; t < teeth * 2; t++) {
+          const ang = (t * Math.PI) / teeth;
+          const rad = t % 2 === 0 ? sr : sr * (b === 'sakura_shrine' ? 0.42 : 0.72);
+          const px = Math.cos(ang) * rad, py = Math.sin(ang) * rad;
+          if (t === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fillStyle = outerCol; ctx.fill();
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.6; ctx.stroke();
+        // Inner core & hub
+        ctx.beginPath(); ctx.arc(0, 0, sr * 0.44, 0, Math.PI * 2);
+        ctx.fillStyle = innerCol; ctx.fill();
+        ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.2; ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, sr * 0.16, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff'; ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // Floor/Ceiling Bounce Pads, Super Sky-Trampolines & Cyan Gravity-Flip Pads!
     for (const pd of levelObjs.pads) {
-      if (pd.x + 1 < minX || pd.x > maxX) continue;
-      const px = worldToScreenX(pd.x, camX), py = worldToScreenY(pd.y), pw = tileSize * pd.w, ph = tileSize * 0.34;
+      if (pd.x + 1.5 < minX || pd.x > maxX) continue;
+      const px = worldToScreenX(pd.x, camX), py = worldToScreenY(pd.y), pw = tileSize * pd.w, ph = tileSize * (pd.kind === 'super' ? 0.44 : 0.34);
       const isFlip = pd.kind === 'flip';
-      const mainCol = isFlip ? '#06b6d4' : '#ec4899';
-      const glowRgb = isFlip ? '34,211,238' : '244,114,182';
+      const isSuper = pd.kind === 'super';
+      const mainCol = isSuper ? '#10b981' : (isFlip ? '#06b6d4' : '#ec4899');
+      const glowRgb = isSuper ? '16,185,129' : (isFlip ? '34,211,238' : '244,114,182');
       ctx.save();
       ctx.translate(px + pw * 0.5, py);
       if (pd.flip) ctx.scale(1, -1);
-      ctx.fillStyle = `rgba(${glowRgb},${0.38*(pd.used ? 0.4 : 0.8 + beatBump*0.25)})`;
-      ctx.beginPath(); ctx.ellipse(0, -ph*0.4, pw*0.65, ph*1.4, 0, 0, Math.PI*2); ctx.fill();
-      ctx.beginPath(); ctx.arc(0, 0, pw*0.46, Math.PI, 0); ctx.closePath();
+      ctx.fillStyle = `rgba(${glowRgb},${0.42*(pd.used ? 0.4 : 0.8 + beatBump*0.25)})`;
+      ctx.beginPath(); ctx.ellipse(0, -ph*0.4, pw*0.7, ph*1.5, 0, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, pw*0.48, Math.PI, 0); ctx.closePath();
       ctx.fillStyle = mainCol; ctx.fill(); ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5; ctx.stroke();
-      ctx.fillStyle = '#fef08a'; ctx.fillRect(-pw*0.28, -ph*0.45, pw*0.56, ph*0.35);
-      if (isFlip) {
-        const lift = Math.sin(nowSec * 9) * 3;
-        ctx.strokeStyle = '#a5f3fc'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(-pw*0.2, -ph*0.85 - lift); ctx.lineTo(0, -ph*1.45 - lift); ctx.lineTo(pw*0.2, -ph*0.85 - lift); ctx.stroke();
+      ctx.fillStyle = '#fef08a'; ctx.fillRect(-pw*0.3, -ph*0.46, pw*0.6, ph*0.35);
+      if (isFlip || isSuper) {
+        const lift = Math.sin(nowSec * 10) * 3.5;
+        ctx.strokeStyle = isSuper ? '#fef08a' : '#a5f3fc'; ctx.lineWidth = 2.8; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-pw*0.22, -ph*0.85 - lift); ctx.lineTo(0, -ph*1.48 - lift); ctx.lineTo(pw*0.22, -ph*0.85 - lift); ctx.stroke();
+        if (isSuper) {
+          ctx.beginPath(); ctx.moveTo(-pw*0.18, -ph*1.3 - lift); ctx.lineTo(0, -ph*1.92 - lift); ctx.lineTo(pw*0.18, -ph*1.3 - lift); ctx.stroke();
+        }
       }
       ctx.restore();
     }
 
-    // Golden Jump Orbs & Electric Cyan/Magenta Gravity-Flip Orbs!
+    // Golden Jump Orbs, Cyan Gravity-Flip Orbs & Emerald Jet-Dash Rings!
     for (const o of levelObjs.orbs) {
-      if (o.x + 1 < minX || o.x > maxX) continue;
+      if (o.x + 1.5 < minX || o.x - 1 > maxX) continue;
       const ox = worldToScreenX(o.x, camX), oy = worldToScreenY(o.y);
       const r = tileSize * (0.44 + beatBump*0.08 + Math.sin(nowSec*8)*0.03);
       ctx.save();
-      if (o.kind === 'flip') {
+      if (o.kind === 'dash') {
+        const dr = r * 1.25;
+        const dg = ctx.createRadialGradient(ox, oy, dr * 0.2, ox, oy, dr * 1.45);
+        dg.addColorStop(0, o.used ? 'rgba(100,116,139,0.2)' : 'rgba(16,185,129,0.72)');
+        dg.addColorStop(1, 'rgba(16,185,129,0)');
+        ctx.fillStyle = dg; ctx.beginPath(); ctx.arc(ox, oy, dr * 1.45, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = o.used ? 'rgba(255,255,255,0.35)' : '#34d399'; ctx.lineWidth = 4.2;
+        ctx.setLineDash([9, 5]); ctx.lineDashOffset = -nowSec * 48;
+        ctx.beginPath(); ctx.arc(ox, oy, dr * 1.18, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath(); ctx.arc(ox, oy, dr * 0.78, 0, Math.PI * 2);
+        ctx.fillStyle = o.used ? '#64748b' : '#059669'; ctx.fill();
+        ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.6; ctx.stroke();
+        // Bold forward >> Jet-Dash Arrows!
+        ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3.0; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        [-dr*0.18, dr*0.16].forEach(off => {
+          ctx.beginPath();
+          ctx.moveTo(ox + off - dr*0.18, oy - dr*0.28);
+          ctx.lineTo(ox + off + dr*0.12, oy);
+          ctx.lineTo(ox + off - dr*0.18, oy + dr*0.28);
+          ctx.stroke();
+        });
+      } else if (o.kind === 'spider') {
+        ctx.strokeStyle = o.used ? 'rgba(255,255,255,0.35)' : '#ef4444'; ctx.lineWidth = 3.8;
+        ctx.setLineDash([5, 4]); ctx.lineDashOffset = -nowSec * 44;
+        ctx.beginPath(); ctx.arc(ox, oy, r * 1.28, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(ox, oy - r * 0.9); ctx.lineTo(ox + r * 0.9, oy); ctx.lineTo(ox, oy + r * 0.9); ctx.lineTo(ox - r * 0.9, oy);
+        ctx.closePath();
+        ctx.fillStyle = o.used ? '#64748b' : '#dc2626'; ctx.fill();
+        ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(ox, oy - r * 0.45); ctx.lineTo(ox, oy + r * 0.45); ctx.stroke();
+      } else if (o.kind === 'flip') {
         ctx.strokeStyle = o.used ? 'rgba(255,255,255,0.35)' : '#22d3ee'; ctx.lineWidth = 3.8;
         ctx.setLineDash([7, 5]); ctx.lineDashOffset = -nowSec * 36;
         ctx.beginPath(); ctx.arc(ox, oy, r * 1.32, 0, Math.PI * 2); ctx.stroke();
@@ -5011,6 +5978,24 @@
     } else if (player && !player.dead) {
       const pcx = worldToScreenX(player.x + 0.5, camX);
       const pcy = worldToScreenY(player.y + 0.5);
+
+      // ---- EMERALD JET-DASH ROCKET CONE ----
+      if (player.dashTimer > 0) {
+        ctx.save();
+        ctx.translate(pcx, pcy);
+        const coneLen = tileSize * (1.5 + Math.sin(nowSec * 45) * 0.28);
+        const jg = ctx.createLinearGradient(-coneLen, 0, tileSize * 0.6, 0);
+        jg.addColorStop(0, 'rgba(16,185,129,0)'); jg.addColorStop(0.55, 'rgba(52,211,153,0.85)'); jg.addColorStop(1, 'rgba(254,240,138,0.95)');
+        ctx.fillStyle = jg;
+        ctx.beginPath();
+        ctx.moveTo(tileSize * 0.62, 0);
+        ctx.lineTo(-coneLen, -tileSize * 0.62);
+        ctx.lineTo(-coneLen * 0.72, 0);
+        ctx.lineTo(-coneLen, tileSize * 0.62);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
 
       // ---- POWER-UP VISUAL FX ON PLAYER! ----
       if (puId === 'star_aura') {
